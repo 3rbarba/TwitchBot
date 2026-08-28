@@ -1,0 +1,15 @@
+{
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "ws": "^8.21.3"
+  },
+  "scripts": {
+    "prestart": "npm install",
+    "start": "node ScriptInit.js && node src/app.js"
+  } 
+}
+

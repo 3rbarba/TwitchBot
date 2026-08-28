@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autenticação BotJessynha</title>
+  <link rel="stylesheet" href="/login.css">
+  <style>
+  </style>
+</head>
+<body>
+
+  <div class="card text-center" style="text-align: center;">
+    <!-- Ícone SVG Oficial da Twitch -->
+    <svg class="logo-twitch" viewBox="0 0 24 24">
+      <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>
+    </svg>
+
+    <h1>BotJessynha</h1>
+    <p>Para conectar o bot ao seu canal, você precisa autorizar o aplicativo usando sua conta da Twitch.</p>
+    
+    <!-- Botão começa bloqueado e com visual de "Carregando" -->
+    <a href="" id="authLink" class="btn-twitch" style="pointer-events: none; opacity: 0.6;">
+      Carregando...
+    </a>
+
+    <div class="footer">
+      Gerenciador de Tokens OAuth2 • Localhost
+    </div>
+  </div>
+
+  <script>
+    // Busca a URL de login dinâmica que o servidor gera via API
+    async function obterUrlLogin() {
+      try {
+        const res = await fetch('/api/twitch-url');
+        const dados = await res.json();
+        
+        const authLink = document.getElementById('authLink');
+        authLink.href = dados.url; // Atribui a URL correta gerada pelo backend
+        authLink.textContent = 'Autorizar com a Twitch'; // Restaura o texto original
+        authLink.style.pointerEvents = 'auto'; // Libera o clique
+        authLink.style.opacity = '1'; // Restaura a opacidade normal
+      } catch (erro) {
+        console.error("Erro ao obter URL de autenticação:", erro);
+        document.getElementById('authLink').textContent = 'Erro ao carregar';
+      }
+    }
+    
+    obterUrlLogin();
+  </script>
+</body>
+</html>

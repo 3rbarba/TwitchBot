@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel - JessynhaBOT</title>
+  <link rel="stylesheet" href="/painel.css">
+  <style>
+  
+  </style>
+</head>
+<body>
+
+  <div class="card" style="max-width: 600px;">
+    <h1>🎛️ Painel de Controle <span>JessynhaBOT</span></h1>
+    <p>Selecione uma das opções abaixo para gerenciar as configurações do seu bot de streaming.</p>
+
+    <div class="dashboard-grid">
+      <!-- Cartão para a Autenticação -->
+      <a href="/bot-twitch" class="panel-card">
+        <div class="icon">🔑</div>
+        <h3>Autenticação</h3>
+        <p>Vincular ou atualizar sua conta da Twitch.</p>
+      </a>
+
+      <!-- Cartão para a Lista de Shoutout -->
+      <a href="/shoutout" class="panel-card">
+        <div class="icon">📢</div>
+        <h3>Shoutouts</h3>
+        <p>Gerenciar lista de streamers parceiros.</p>
+      </a>
+    </div>
+
+    <!-- Seção de Prévia Dinâmica -->
+    <div class="preview-section">
+      <div class="preview-title">🟣 Parceiros Cadastrados</div>
+      <div class="preview-grid" id="streamersPreview">
+        <div class="no-streamers">Carregando lista...</div>
+      </div>
+    </div>
+  </div> <!-- Fim da div.card -->
+
+  <script>
+    // Busca a lista do arquivo JSON do servidor e cria as tags visuais
+    async function carregarPreviaStreamers() {
+      try {
+        const res = await fetch('/api/shoutouts');
+        const usuarios = await res.json();
+        const container = document.getElementById('streamersPreview');
+
+        if (usuarios.length === 0) {
+          container.innerHTML = '<span class="no-streamers">Nenhum streamer adicionado à lista de shoutout ainda.</span>';
+          return;
+        }
+
+        container.innerHTML = usuarios
+          .map(user => `<span class="tag-streamer" title="${user}"><span class="tag-text">@${user}</span></span>`)
+          .join('');
+      } catch (erro) {
+        console.error("Erro ao carregar prévia dos streamers:", erro);
+        document.getElementById('streamersPreview').innerHTML = '<span class="no-streamers" style="color: #ff4d4d;">Erro ao carregar prévia.</span>';
+      }
+    }
+
+    // Inicializa a prévia ao abrir o painel
+    carregarPreviaStreamers();
+  </script>
+</body>
+</html>

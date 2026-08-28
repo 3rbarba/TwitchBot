@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuração de Shoutout</title>
+  <link rel="stylesheet" href="/shoutout.css">
+</head>
+<body>
+
+  <div class="card">
+    <h1>📢 Lista de <span>Shoutout</span></h1>
+    <p>Adicione os streamers parceiros que o bot deve saudar automaticamente.</p>
+
+    <div class="input-group">
+      <input type="text" id="username" placeholder="Nome do usuário:">
+      <button onclick="adicionarUsuario()">Adicionar</button>
+    </div>
+
+    <div class="list-container" id="listaUsuarios">
+      <!-- Inserido dinamicamente via JS -->
+    </div>
+  </div>
+
+  <script>
+    const listaEl = document.getElementById('listaUsuarios');
+    const inputEl = document.getElementById('username');
+
+    // Carrega a lista do servidor ao abrir a página
+    async function carregarLista() {
+      try {
+        const res = await fetch('/api/shoutouts');
+        const usuarios = await res.json();
+        
+        if (usuarios.length === 0) {
+          listaEl.innerHTML = '<div class="empty-state">Nenhum usuário adicionado ainda.</div>';
+          return;
+        }
+
+        listaEl.innerHTML = usuarios.map(user => `
+          <div class="list-item">
+            <div><span>@</span><strong>${user}</strong></div>
+            <button class="btn-delete" onclick="removerUsuario('${user}')">Remover</button>
+          </div>
+        `).join('');
+      } catch (erro) {
+        console.error("Erro ao carregar lista:", erro);
+      }
+    }
+
+    async function adicionarUsuario() {
+      const user = inputEl.value.trim().toLowerCase();
+      if (!user) return alert('Digite um nome válido!');
+
+      const res = await fetch('/api/shoutouts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user, action: 'add' })
+      });
+
+      if (res.ok) {
+        inputEl.value = '';
+        carregarLista();
+      }
+    }
+
+    async function removerUsuario(user) {
+      const res = await fetch('/api/shoutouts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user, action: 'remove' })
+      });
+
+      if (res.ok) carregarLista();
+    }
+
+    // Inicializa ao carregar a página
+    carregarLista();
+  </script>
+</body>
+</html>
