@@ -12,6 +12,27 @@
     }, 5000);
   }
 
+  function mostrarFeedbackAtualizacoes(mensagem, tipo) {
+    const feedback = document.getElementById('feedbackAtualizacoes');
+    feedback.textContent = mensagem;
+    feedback.className = `feedback ${tipo}`;
+    feedback.style.display = 'block';
+    setTimeout(() => {
+      feedback.style.display = 'none';
+    }, 5000);
+  }
+
+  async function carregarVersaoAtual() {
+    const titulo = document.getElementById('atualizacoesTitulo');
+    try {
+      const versao = await window.api.obterVersao();
+      titulo.textContent = `Atualizações - versão: ${versao}`;
+    } catch (erro) {
+      console.error('Erro ao carregar versão do CHICKBOT:', erro);
+      titulo.textContent = 'Atualizações - versão: indisponível';
+    }
+  }
+
   async function carregarConfigs() {
     try {
       const config = await window.api.carregarConfig();
@@ -71,17 +92,17 @@
     try {
       const resultado = await window.api.verificarAtualizacoes();
       if (resultado.status === 'current') {
-        mostrarFeedbackConfiguracoes('✅ O CHICKBOT já está atualizado.', 'sucesso');
+        mostrarFeedbackAtualizacoes('✅ O CHICKBOT já está atualizado.', 'sucesso');
       } else if (resultado.status === 'available') {
-        mostrarFeedbackConfiguracoes('⬇️ Atualização encontrada. O download começará automaticamente.', 'sucesso');
+        mostrarFeedbackAtualizacoes('⬇️ Atualização encontrada. O download começará automaticamente.', 'sucesso');
       } else if (resultado.status === 'unsupported') {
-        mostrarFeedbackConfiguracoes('A verificação está disponível na versão instalada para Windows.', 'erro');
+        mostrarFeedbackAtualizacoes('A verificação está disponível na versão instalada para Windows.', 'erro');
       } else {
-        mostrarFeedbackConfiguracoes(`❌ Não foi possível verificar atualizações: ${resultado.message}`, 'erro');
+        mostrarFeedbackAtualizacoes(`❌ Não foi possível verificar atualizações: ${resultado.message}`, 'erro');
       }
     } catch (erro) {
       console.error('Erro ao verificar atualizações:', erro);
-      mostrarFeedbackConfiguracoes('❌ Erro ao verificar atualizações.', 'erro');
+      mostrarFeedbackAtualizacoes('❌ Erro ao verificar atualizações.', 'erro');
     } finally {
       button.disabled = false;
       button.textContent = '🔄 Verificar atualizações';
@@ -89,4 +110,5 @@
   });
 
   carregarConfigs();
+  carregarVersaoAtual();
 })();

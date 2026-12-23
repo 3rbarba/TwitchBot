@@ -9,6 +9,37 @@ const { createModuleStore } = require('./core/module-store.cjs')
 const { createDiscordMessageStore } = require('./core/discord-message-store.cjs')
 const { migrateLegacyUserData } = require('./core/user-data.cjs')
 
+function handleSquirrelEvent () {
+  if (process.platform !== 'win32' || process.argv.length <= 1) {
+    return false
+  }
+
+  const squirrelEvent = process.argv[1]
+  const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe')
+  const appExe = path.basename(process.execPath)
+
+  switch (squirrelEvent) {
+    case '--squirrel-install':
+    case '--squirrel-updated':
+      spawn(updateExe, ['--createShortcut', appExe], { detached: true }).unref()
+      setTimeout(app.quit, 1000)
+      return true
+    case '--squirrel-uninstall':
+      spawn(updateExe, ['--removeShortcut', appExe], { detached: true }).unref()
+      setTimeout(app.quit, 1000)
+      return true
+    case '--squirrel-obsolete':
+      app.quit()
+      return true
+    default:
+      return false
+  }
+}
+
+if (handleSquirrelEvent()) {
+  return
+}
+
 let mainWindow = null
 let botStatus = { ativo: false }
 let botProcess = null
@@ -279,6 +310,7 @@ ipcMain.handle('modules:set-network', (event, network, enabled) => moduleStore.s
 ipcMain.handle('modules:set-twitch', (event, moduleName, enabled) => moduleStore.setTwitchModule(moduleName, enabled))
 ipcMain.handle('discord-messages:read', () => discordMessageStore.read())
 ipcMain.handle('discord-messages:save', (event, messages) => discordMessageStore.save(messages))
+ipcMain.handle('app:version', () => app.getVersion())
 
 ipcMain.handle('updates:check', async () => {
   if (!app.isPackaged || process.platform !== 'win32') {
@@ -462,7 +494,7 @@ ipcMain.handle('chat:toggle-overlay', async (event, enable) => {
 ipcMain.handle('chat:toggle-click-through', async (event, enable) => {
   try {
     if (overlayWindow) {
-      overlayWindow.setIgnoreMouseEvents(enable) // true = passa cliques, false = captura cliques
+      overlayWindow.setIgnoreMouseEvents(enable, { forward: enable }) // Encaminha movimentos para reativar os controles ao passar sobre eles
       return { sucesso: true, mensagem: enable ? 'Click-through ativado' : 'Click-through desativado' }
     }
     return { sucesso: false, mensagem: 'Overlay não está aberto' }

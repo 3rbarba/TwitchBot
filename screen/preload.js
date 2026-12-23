@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron/renderer')
 contextBridge.exposeInMainWorld('api', {
   carregarConfig: () => ipcRenderer.invoke('config:carregar'),
   salvarConfig: (config) => ipcRenderer.invoke('config:salvar', config),
+  obterVersao: () => ipcRenderer.invoke('app:version'),
   verificarAtualizacoes: () => ipcRenderer.invoke('updates:check'),
   carregarModulos: () => ipcRenderer.invoke('modules:read'),
   definirModuloRede: (network, enabled) => ipcRenderer.invoke('modules:set-network', network, enabled),
