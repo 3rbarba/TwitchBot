@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overlay - CHICKBOT</title>
+  <style>
+    :root {
+      --bg: rgba(10, 11, 13, 0.75);
+      --panel: rgba(22, 26, 34, 0.85);
+      --line-strong: rgba(42, 48, 63, 0.8);
+      --text: #e6edf9;
+      --muted: #a8bcdf;
+      --accent: #00ffaa;
+      --accent-strong: #00cc88;
+      --danger: #ff5a5a;
+      --opacity-global: 1;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background: transparent;
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      opacity: var(--opacity-global);
+      transition: opacity 0.2s ease;
+    }
+
+    /* Container flutuante principal que agrupa tudo e permite arrastar por padrão */
+    .overlay-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      overflow: hidden;
+      -webkit-app-region: drag;
+    }
+
+    /* Barra superior específica para arrastar a janela (Drag Bar) */
+    .drag-bar {
+      height: 24px;
+      background: rgba(0, 255, 170, 0.05);
+      border-bottom: 1px solid var(--line-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      cursor: grab;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+
+    .drag-bar:active {
+      cursor: grabbing;
+    }
+
+    /* Modo Apenas Mensagens esconde apenas a barra de arrastar, mas mantém a barra de ferramentas acessível */
+    body.only-messages .drag-bar {
+      display: none !important;
+    }
+
+    /* Barra de ferramentas flutuante para configs */
+    .overlay-toolbar {
+      display: flex;
+      gap: 0.8rem;
+      padding: 0.5rem 0.8rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line-strong);
+      -webkit-app-region: no-drag;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .overlay-toolbar.hidden {
+      display: none;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      -webkit-app-region: no-drag;
+    }
+
+    .toolbar-btn {
+      background: rgba(0, 255, 170, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 170, 0.3);
+      padding: 0.3rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .toolbar-btn:hover {
+      background: rgba(0, 255, 170, 0.25);
+    }
+
+    /* Estilo do controle deslizante (slider) de opacidade */
+    .opacity-slider {
+      width: 80px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Botão flutuante fixo para reabrir as configs */
+    #toggleConfigBtn {
+      position: fixed;
+      top: 5px;
+      right: 5px;
+      z-index: 999;
+      background: rgba(22, 26, 34, 0.8);
+      color: var(--accent);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      opacity: 0.3;
+      transition: opacity 0.2s;
+    }
+
+    #toggleConfigBtn:hover {
+      opacity: 1;
+    }
+
+    /* Área de exibição do chat */
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      -webkit-app-region: no-drag;
+    }
+
+    .chat-container::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .chat-container::-webkit-scrollbar-thumb {
+      background: var(--line-strong);
+      border-radius: 2px;
+    }
+
+    .chat-message {
+      background: rgba(0, 255, 170, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      word-break: break-word;
+      animation: fadeIn 0.2s ease;
+      transition: background 0.2s, border 0.2s, padding 0.2s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.2rem;
+      font-weight: 600;
+    }
+
+    .chat-source {
+      font-size: 0.65rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
+
+    .chat-time {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .chat-text {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Botão flutuante discreto para alternar a barra de configurações -->
+  <button id="toggleConfigBtn" title="Configurações do Overlay">⚙️</button>
+
+  <div class="overlay-container">
+    <!-- Barra específica dedicada a mover a janela (Drag Bar) -->
+    <div class="drag-bar">:: ARRASTE AQUI ::</div>
+
+    <!-- Barra de ferramentas com opacidade, modo apenas msg e click-through (mantida visível no modo apenas msg) -->
+    <div class="overlay-toolbar" id="overlayToolbar">
+      <span style="font-size: 0.7rem; color: var(--muted); margin-right: auto; padding-left: 0.3rem;">CHICKBOT OVERLAY</span>
+      
+      <!-- Controle deslizante de opacidade -->
+      <div class="toolbar-group">
+        <label for="opacityRange">Opacidade:</label>
+        <input type="range" id="opacityRange" class="opacity-slider" min="0.2" max="1.0" step="0.05" value="1.0">
+      </div>
+
+      <!-- Toggle para Apenas Mensagens -->
+      <button class="toolbar-btn" id="onlyMessagesBtn" title="Alternar modo apenas mensagens">Apenas Msg: OFF</button>
+      
+      <button class="toolbar-btn" id="clickThroughBtn" title="Ativa/Desativa clique através">Modo Click: OFF</button>
+    </div>
+
+    <!-- Container das mensagens de chat -->
+    <div class="chat-container" id="chatContainer">
+      <div style="color: var(--muted); text-align: center; padding: 2rem; font-size: 0.8rem;">
+        Aguardando mensagens do chat...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Controle Deslizante de Opacidade Global
+    const opacityRange = document.getElementById('opacityRange');
+    const bodyEl = document.body;
+
+    opacityRange.addEventListener('input', (e) => {
+      const val = e.target.value;
+      bodyEl.style.setProperty('--opacity-global', val);
+    });
+
+    // Toggle para o Modo Apenas Mensagens (Agora oculta apenas a drag-bar, mantendo a barra de ferramentas acessível)
+    const onlyMessagesBtn = document.getElementById('onlyMessagesBtn');
+    let onlyMessagesAtivo = false;
+
+    onlyMessagesBtn.addEventListener('click', () => {
+      onlyMessagesAtivo = !onlyMessagesAtivo;
+      bodyEl.classList.toggle('only-messages', onlyMessagesAtivo);
+      
+      onlyMessagesBtn.textContent = `Apenas Msg: ${onlyMessagesAtivo ? 'ON' : 'OFF'}`;
+      onlyMessagesBtn.style.background = onlyMessagesAtivo ? 'rgba(0, 255, 170, 0.25)' : 'rgba(0, 255, 170, 0.12)';
+    });
+
+    // Alternar visibilidade da barra de ferramentas sem sumir o botão principal
+    const toolbar = document.getElementById('overlayToolbar');
+    document.getElementById('toggleConfigBtn').addEventListener('click', () => {
+      toolbar.classList.toggle('hidden');
+    });
+
+    // Modo Click-Through
+    let clickThroughAtivo = false;
+    const clickThroughBtn = document.getElementById('clickThroughBtn');
+    
+    clickThroughBtn.addEventListener('click', async () => {
+      try {
+        clickThroughAtivo = !clickThroughAtivo;
+        if (window.api && window.api.toggleClickThrough) {
+          await window.api.toggleClickThrough(clickThroughAtivo);
+        }
+        clickThroughBtn.textContent = `Modo Click: ${clickThroughAtivo ? 'ON' : 'OFF'}`;
+        clickThroughBtn.style.background = clickThroughAtivo ? 'rgba(255, 90, 90, 0.2)' : 'rgba(0, 255, 170, 0.12)';
+        clickThroughBtn.style.color = clickThroughAtivo ? 'var(--danger)' : 'var(--accent)';
+      } catch (e) {
+        console.error('Erro ao alternar click-through:', e);
+      }
+    });
+
+    // Listener para receber mensagens de chat do Electron
+    if (window.electron && window.electron.ipcRenderer) {
+      window.electron.ipcRenderer.on('chat:message', (data) => {
+        adicionaMensagemOverlay(data);
+      });
+    }
+
+    function adicionaMensagemOverlay(data) {
+      const chatContainer = document.getElementById('chatContainer');
+      if (!chatContainer) return;
+
+      const emptyMsg = chatContainer.querySelector('div');
+      if (emptyMsg && emptyMsg.textContent.includes('Aguardando mensagens')) {
+        emptyMsg.remove();
+      }
+
+      const msgElement = document.createElement('div');
+      msgElement.className = 'chat-message';
+
+      let parsedDate = data.timestamp ? new Date(data.timestamp) : new Date();
+      if (isNaN(parsedDate.getTime())) parsedDate = new Date();
+
+      const time = parsedDate.toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      const rawSource = (data.source || 'twitch').trim().toLowerCase();
+      const sourceName = rawSource === 'unknown' ? 'TWITCH' : rawSource.toUpperCase();
+      const sourceEmoji = { 'twitch': '🎮', 'youtube': '📺', 'discord': '💬' }[rawSource] || '📨';
+
+      msgElement.innerHTML = `
+        <div class="chat-header">
+          <span style="color: ${data.color || 'var(--accent)'}">${escapeHtml(data.username || 'Usuário')}</span>
+          <span class="chat-source">${sourceEmoji} ${sourceName}</span>
+          <span class="chat-time">${time}</span>
+        </div>
+        <div class="chat-text">${escapeHtml(data.message || '')}</div>
+      `;
+
+      chatContainer.appendChild(msgElement);
+
+      while (chatContainer.children.length > 50) {
+        chatContainer.children[0].remove();
+      }
+
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>

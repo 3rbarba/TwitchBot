@@ -1,15 +1,68 @@
 {
+  "name": "chickbot",
+  "version": "1.0.0",
+  "description": "Um bot quaisquer",
+  "author": "ERICK_BARB",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/3rbarba/TwitchBot.git"
+  },
   "type": "module",
   "license": "MIT",
+  "main": "./screen/main.cjs",
   "dependencies": {
+    "@ngrok/ngrok": "^1.7.0",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "update-electron-app": "^3.3.0",
     "ws": "^8.21.3"
   },
   "scripts": {
-    "prestart": "npm install",
-    "start": "node ScriptInit.js && node src/app.js"
-  } 
+    "start": "electron-forge start",
+    "tela": "npx electron ./screen/main.cjs",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "publish": "electron-forge publish"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^7.11.2",
+    "@electron-forge/maker-squirrel": "^7.11.2",
+    "@electron-forge/maker-zip": "^7.11.2",
+    "@electron-forge/publisher-github": "^7.11.2",
+    "electron": "^44.0.0"
+  },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "icon": "./screen/icons/icon"
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "chickbot",
+            "setupIcon": "./screen/icons/icon.ico"
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip",
+          "platforms": [
+            "win32"
+          ]
+        }
+      ],
+      "publishers": [
+        {
+          "name": "@electron-forge/publisher-github",
+          "config": {
+            "repository": {
+              "owner": "3rbarba",
+              "name": "TwitchBot"
+            }
+          }
+        }
+      ]
+    }
+  }
 }
-

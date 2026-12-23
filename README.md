@@ -44,7 +44,7 @@ npm install
 npm start
 ```
 
-O comando `npm start` instala as dependências, cria `.env` e `bot.config` quando necessário e inicia o servidor. Na primeira execução, preencha os arquivos gerados antes de autenticar o bot.
+O comando `npm start` inicia o aplicativo. Configure as contas e integrações pela janela Configurações antes de autenticar o bot.
 
 Depois, abra no navegador:
 
@@ -94,11 +94,19 @@ public/             Páginas e estilos do painel
 
 ## Dados locais
 
-- `data/token.json`: tokens OAuth da Twitch.
-- `data/shoutouts.json`: lista persistida de streamers.
-- `data/code.json`: código OAuth temporário.
+O aplicativo salva configurações, credenciais, tokens OAuth, módulos, mensagens do Discord, shoutouts e logs na pasta de dados do usuário do Electron (no Windows, normalmente `%APPDATA%\\chickbot`). As mensagens de início e fim da live podem ser editadas em Twitch → Mensagens e ficam em `messages.json`; o marcador `{streamer}` é substituído pelo nome configurado do canal. Na primeira execução, arquivos legados de `data/`, `logs/`, `.env` e `bot.config` são copiados para essa pasta sem substituir arquivos já existentes. Nunca compartilhe tokens ou o conteúdo do `.env`.
 
-Esses arquivos já estão previstos no `.gitignore`. Nunca compartilhe tokens ou o conteúdo do `.env`.
+## Atualizações automáticas
+
+O aplicativo instalado pelo `Setup.exe` Squirrel para Windows verifica atualizações ao iniciar e periodicamente usando o serviço `update.electronjs.org`. Quando uma nova versão é baixada, o aplicativo solicita que o usuário reinicie para instalá-la; a cópia distribuída em ZIP não se atualiza automaticamente. Esse fluxo exige que o repositório `3rbarba/TwitchBot` seja público e que as versões sejam publicadas como GitHub Releases com os artefatos Squirrel gerados pelo Electron Forge.
+
+Para publicar uma atualização:
+
+1. Incremente a versão em `package.json`.
+2. Crie um token do GitHub com permissão de escrita no conteúdo do repositório e defina-o na variável de ambiente `GITHUB_TOKEN`.
+3. Execute `npm run publish` para gerar e publicar os artefatos no GitHub Releases.
+
+Cada release precisa ter uma versão maior que a instalada pelos usuários. Não publique somente o instalador `.exe`: os arquivos `RELEASES` e `*-full.nupkg` também são necessários para as atualizações do Windows.
 
 ## Rotas web
 

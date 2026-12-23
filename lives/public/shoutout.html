@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Configuração de Shoutout</title>
+  <title>Configuração de Shoutout • CHICKBOT</title>
   <link rel="stylesheet" href="/shoutout.css">
 </head>
 <body>
@@ -30,7 +30,9 @@
     async function carregarLista() {
       try {
         const res = await fetch('/api/shoutouts');
+        if (!res.ok) throw new Error('Não foi possível carregar a lista de shoutouts.');
         const usuarios = await res.json();
+        if (!Array.isArray(usuarios)) throw new Error('A resposta da lista de shoutouts é inválida.');
         
         if (usuarios.length === 0) {
           listaEl.innerHTML = '<div class="empty-state">Nenhum usuário adicionado ainda.</div>';
@@ -45,6 +47,7 @@
         `).join('');
       } catch (erro) {
         console.error("Erro ao carregar lista:", erro);
+        listaEl.innerHTML = '<div class="empty-state">Não foi possível carregar a lista.</div>';
       }
     }
 
@@ -52,26 +55,38 @@
       const user = inputEl.value.trim().toLowerCase();
       if (!user) return alert('Digite um nome válido!');
 
-      const res = await fetch('/api/shoutouts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user, action: 'add' })
-      });
-
-      if (res.ok) {
+      try {
+        const res = await fetch('/api/shoutouts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user, action: 'add' })
+        });
+        if (!res.ok) {
+          const result = await res.json();
+          throw new Error(result.error || 'Não foi possível adicionar o streamer.');
+        }
         inputEl.value = '';
-        carregarLista();
+        await carregarLista();
+      } catch (erro) {
+        alert(erro.message);
       }
     }
 
     async function removerUsuario(user) {
-      const res = await fetch('/api/shoutouts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user, action: 'remove' })
-      });
-
-      if (res.ok) carregarLista();
+      try {
+        const res = await fetch('/api/shoutouts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user, action: 'remove' })
+        });
+        if (!res.ok) {
+          const result = await res.json();
+          throw new Error(result.error || 'Não foi possível remover o streamer.');
+        }
+        await carregarLista();
+      } catch (erro) {
+        alert(erro.message);
+      }
     }
 
     // Inicializa ao carregar a página

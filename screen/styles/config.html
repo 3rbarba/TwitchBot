@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configurações - CHICKBOT</title>
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --bg-soft: #111318;
+      --panel: #161a22;
+      --panel-alt: #1a202c;
+      --line: #28303f;
+      --line-strong: #1f242e;
+      --text: #e6edf9;
+      --muted: #a8bcdf;
+      --accent: #00ffaa;
+      --accent-strong: #00cc88;
+      --danger: #ff5a5a;
+      --success: #00ff88;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-app-region: drag;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 255, 170, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 170, 0.02) 1px, transparent 1px);
+      background-size: 20px 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 600px;
+      padding: 2.5rem;
+      background: var(--bg-soft);
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      box-shadow: 0 15px 40px var(--shadow);
+      -webkit-app-region: no-drag;
+    }
+
+    h1 {
+      margin-bottom: 0.8rem;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    h1 span {
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(0, 255, 170, 0.3);
+    }
+
+    p {
+      margin-bottom: 2rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .config-section {
+      margin-bottom: 2.5rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .config-section:last-of-type {
+      border-bottom: none;
+    }
+
+    .config-section h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid rgba(0, 255, 170, 0.2);
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input,
+    textarea {
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel);
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-family: 'Courier New', Courier, monospace;
+      transition: all 0.2s ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--panel-alt);
+      box-shadow: 0 0 10px rgba(0, 255, 170, 0.2);
+    }
+
+    input[readonly] {
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    small {
+      margin-top: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .config-actions {
+      display: flex;
+      gap: 1rem;
+      margin: 2rem 0;
+      flex-wrap: wrap;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.5px;
+      flex: 1;
+      min-width: 150px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn-save {
+      background: var(--accent);
+      color: var(--bg) !important;
+    }
+
+    .btn-save:hover {
+      background: var(--accent-strong);
+      box-shadow: 0 0 15px rgba(0, 255, 170, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-save:active {
+      transform: translateY(0);
+    }
+
+    .btn-reset {
+      background: rgba(0, 255, 170, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 170, 0.3);
+    }
+
+    .btn-reset:hover {
+      background: rgba(0, 255, 170, 0.18);
+      border-color: var(--accent);
+    }
+
+    .btn-close {
+      background: rgba(255, 90, 90, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(255, 90, 90, 0.3);
+    }
+
+    .btn-close:hover {
+      background: rgba(255, 90, 90, 0.18);
+      border-color: var(--danger);
+    }
+
+    .feedback {
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      animation: slideDown 0.3s ease;
+      display: none;
+    }
+
+    .feedback.sucesso {
+      background: rgba(0, 255, 136, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+
+    .feedback.erro {
+      background: rgba(255, 90, 90, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(255, 90, 90, 0.3);
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 1.5rem;
+      }
+
+      h1 {
+        font-size: 1.2rem;
+      }
+
+      .config-actions {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+
+    :root {
+      --bg: #0a0e14;
+      --bg-soft: #111a24;
+      --panel: #0e151d;
+      --panel-alt: #15212c;
+      --line: #304254;
+      --line-strong: #253444;
+      --text: #e8f0f8;
+      --muted: #9aafc3;
+      --accent: #52e0bd;
+      --accent-strong: #35c9a5;
+      --shadow: rgba(0, 0, 0, 0.38);
+    }
+
+    *,
+    *::before,
+    *::after {
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+      align-items: flex-start;
+      padding: 36px 20px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(52, 126, 145, 0.16), transparent 45%),
+        var(--bg);
+    }
+
+    body::before {
+      position: fixed;
+      background-image:
+        linear-gradient(rgba(111, 174, 193, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(111, 174, 193, 0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .card {
+      width: min(100%, 920px);
+      max-width: 920px;
+      margin: auto;
+      padding: clamp(24px, 5vw, 44px);
+      border: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(19, 29, 40, 0.98), rgba(14, 21, 29, 0.98));
+      box-shadow: 0 24px 70px var(--shadow);
+    }
+
+    h1 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: #f3f7fb;
+      font-size: clamp(1.3rem, 3vw, 1.75rem);
+      letter-spacing: -0.04em;
+      text-transform: none;
+    }
+
+    h1 span {
+      color: var(--accent);
+      font-size: 0.78em;
+      letter-spacing: 0.09em;
+      text-shadow: none;
+    }
+
+    .card > p {
+      margin-bottom: 28px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .config-section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 18px;
+      margin-bottom: 22px;
+      padding: 22px;
+      border: 1px solid var(--line-strong);
+      border-radius: 15px;
+      background: rgba(10, 16, 23, 0.42);
+    }
+
+    .config-section h2 {
+      grid-column: 1 / -1;
+      margin-bottom: 20px;
+      padding: 0 0 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.13em;
+    }
+
+    .config-section > p,
+    .config-section > button {
+      grid-column: 1 / -1;
+    }
+
+    .config-section > p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .form-group {
+      min-width: 0;
+      margin-bottom: 18px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      margin-bottom: 8px;
+      color: #dce7f1;
+      font-size: 0.76rem;
+      letter-spacing: 0.055em;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.9rem;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #6f8395;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      background: var(--panel-alt);
+      box-shadow: 0 0 0 3px rgba(82, 224, 189, 0.1);
+    }
+
+    input[readonly] {
+      border-color: var(--line-strong);
+      background: rgba(8, 12, 17, 0.6);
+    }
+
+    small {
+      margin-top: 7px;
+      color: #8297aa;
+      font-size: 0.75rem;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.035em;
+      text-transform: none;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+      box-shadow: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .btn-save {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #0a0e14 !important;
+      box-shadow: 0 8px 20px rgba(82, 224, 189, 0.13);
+    }
+
+    .btn-save:hover {
+      background: var(--accent-strong);
+      box-shadow: 0 10px 24px rgba(82, 224, 189, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .btn-save:active {
+      transform: translateY(0);
+    }
+
+    .btn-reset {
+      border-color: rgba(82, 224, 189, 0.25);
+      background: rgba(82, 224, 189, 0.08);
+      color: var(--accent);
+    }
+
+    .btn-reset:hover {
+      border-color: var(--accent);
+      background: rgba(82, 224, 189, 0.14);
+      box-shadow: 0 8px 20px rgba(82, 224, 189, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .config-section > .btn-reset {
+      justify-self: start;
+      width: auto;
+      min-width: 210px;
+    }
+
+    .btn-close {
+      border-color: rgba(255, 90, 90, 0.25);
+      background: rgba(255, 90, 90, 0.08);
+      color: var(--danger);
+    }
+
+    .btn-close:hover {
+      border-color: var(--danger);
+      background: rgba(255, 90, 90, 0.15);
+      box-shadow: 0 8px 20px rgba(255, 90, 90, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-reset:active,
+    .btn-close:active {
+      transform: translateY(0);
+    }
+
+    .config-actions {
+      gap: 12px;
+      margin: 24px 0 0;
+      padding-top: 20px;
+      border-top: 1px solid var(--line-strong);
+    }
+
+    .btn-save:disabled,
+    .btn-reset:disabled,
+    .btn-close:disabled {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .feedback {
+      border-radius: 10px;
+    }
+
+    @media (max-width: 680px) {
+      body {
+        padding: 16px 12px;
+      }
+
+      .card {
+        padding: 22px 16px;
+        border-radius: 16px;
+      }
+
+      h1 {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+      }
+
+      .config-section {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 18px 14px;
+      }
+
+      .config-section h2,
+      .config-section > p,
+      .config-section > button {
+        grid-column: 1;
+      }
+
+      .config-section > .btn-reset {
+        width: 100%;
+      }
+
+      .config-actions {
+        flex-direction: column;
+      }
+
+      .config-actions button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>⚙️ Configurações <span>CHICKBOT</span></h1>
+    <p>Gerencie as configurações principais do seu bot.</p>
+
+    <div id="feedback" class="feedback"></div>
+
+    <form id="configForm" class="config-form">
+      <!-- Seção Kick -->
+      <div class="config-section">
+        <h2>KICK CONFIG</h2>
+        
+        <div class="form-group">
+          <label for="botNameKick">Nome do Bot</label>
+          <input type="text" id="botNameKick" name="botNameKick" placeholder="Ex: erick_barb" required>
+          <small>O nome que seu bot usa na kick</small>
+        </div>
+
+        <div class="form-group">
+          <label for="broadcasterNameKick">Nome do streamer</label>
+          <input type="text" id="broadcasterNameKick" name="broadcasterNameKick" placeholder="Ex: erick_barb" required>
+          <small>O nome que seu streamer usa na Kick</small>
+        </div>
+
+        <div class="form-group">
+          <label for="NgrokURL">Nome do streamer</label>
+          <input type="text" id="NgrokURL" name="NgrokURL" placeholder="seu-link.ngrok-free.dev" required>
+          <small>URL gerada pelo ngrok</small>
+        </div>
+
+        <div class="form-group">
+          <label for="NgrokAuthToken">NGROK AUTHTOKEN</label>
+          <input type="password" id="NgrokAuthToken" name="NgrokAuthToken" required>
+          <small>Tem que gerar um no: https://dashboard.ngrok.com/get-started</small>
+        </div>
+
+        <div class="form-group">
+          <label for="secretKick">SECRET DA KICK</label>
+          <input type="password" id="secretKick" name="secretKick" required>
+          <small>Tem que gerar um no: https://kick.com/settings/developer</small>
+        </div>
+
+        <div class="form-group">
+          <label for="clientidKick">CLIENTID DA KICK</label>
+          <input type="password" id="clientidKick" name="clientidKick" required>
+          <small>Tem que gerar um no: https://kick.com/settings/developer</small>
+        </div>
+      </div>        
+        
+      <!-- Seção de Identificação (Twitch) -->
+      <div class="config-section">
+        <h2>TWITCH CONFIG</h2>
+        
+        <div class="form-group">
+          <label for="botName">Nome do Bot</label>
+          <input type="text" id="botName" name="botName" placeholder="Ex: erick_barb" required>
+          <small>O nome que seu bot usa na twitch</small>
+        </div>
+        <div class="form-group">
+          <label for="broadcasterName">Nome do streamer</label>
+          <input type="text" id="broadcasterName" name="broadcasterName" placeholder="Ex: erick_barb" required>
+          <small>O nome que seu streamer usa na twitch</small>
+        </div>
+        <div class="form-group">
+          <label for="secret">SECRET DA TWITCH</label>
+          <input type="password" id="secret" name="secret" placeholder="" required>
+          <small>Tem que gerar um no: https://dev.twitch.tv/console</small>
+        </div>
+        <div class="form-group">
+          <label for="clientid">CLIENTID DA TWITCH</label>
+          <input type="password" id="clientid" name="clientid" placeholder="" required>
+          <small>Tem que gerar um no: https://dev.twitch.tv/console</small>
+        </div>
+      </div>
+
+      <!-- Seção de Integrações -->
+      <div class="config-section">
+        <h2>DISCORD</h2>
+        
+        <div class="form-group">
+          <label for="discordWebhook">Webhook Discord para Anunciar as Lives</label>
+          <textarea id="discordWebhook" name="webhookUrl" placeholder="Cole a URL do webhook do Discord aqui..."></textarea>
+          <small>URL para enviar notificações para um servidor Discord</small>
+        </div>
+
+        <div class="form-group">
+          <label for="discordWebhookClip">Webhook Discord para Postar os Clipes</label>
+          <textarea id="discordWebhookClip" name="webhookUrlClip" placeholder="Cole a URL do webhook do Discord para enviar clipes aqui..."></textarea>
+          <small>URL para enviar notificações de clipes para o Discord</small>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <h2>ATUALIZAÇÕES</h2>
+        <p>Verifique manualmente se há uma nova versão do CHICKBOT.</p>
+        <button type="button" class="btn-reset" id="checkUpdatesBtn">🔄 Verificar atualizações</button>
+      </div>
+
+      <!-- Seção de Ações -->
+      <div class="config-actions">
+        <button type="submit" class="btn-save">💾 Salvar</button>
+        <button type="reset" class="btn-reset">🔄 Limpar</button>
+        <button type="button" class="btn-close" id="closeBtn">❌ Fechar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="config.js"></script>
+</body>
+</html>

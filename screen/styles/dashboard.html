@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - CHICKBOT</title>
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --bg-soft: #111318;
+      --panel: #161a22;
+      --panel-alt: #1a202c;
+      --line: #28303f;
+      --line-strong: #1f242e;
+      --text: #e6edf9;
+      --muted: #a8bcdf;
+      --accent: #00ffaa;
+      --accent-strong: #00cc88;
+      --danger: #ff5a5a;
+      --success: #00ff88;
+      --warning: #ffaa00;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-app-region: drag;
+      flex-direction: column;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 255, 170, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 170, 0.02) 1px, transparent 1px);
+      background-size: 20px 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .header {
+      position: relative;
+      z-index: 10;
+      padding: 1.5rem 2rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line-strong);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      -webkit-app-region: drag;
+    }
+
+    .header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+    }
+
+    .header h1 span {
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(0, 255, 170, 0.3);
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(255, 90, 90, 0.12);
+      border: 1px solid rgba(255, 90, 90, 0.3);
+      border-radius: 4px;
+      color: var(--danger);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      -webkit-app-region: no-drag;
+    }
+
+    .status-badge.ativo {
+      background: rgba(0, 255, 136, 0.12);
+      border-color: rgba(0, 255, 136, 0.3);
+      color: var(--success);
+    }
+
+    .status-badge::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 2s infinite;
+    }
+
+    .status-badge.ativo::before {
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: var(--bg-soft);
+      border-right: 1px solid var(--line-strong);
+      overflow-y: auto;
+      padding: 1.5rem 0;
+      -webkit-app-region: no-drag;
+    }
+
+    .sidebar-section {
+      margin-bottom: 2rem;
+      padding: 0 1rem;
+    }
+
+    .sidebar-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1rem;
+      padding: 0 0.5rem;
+    }
+
+    .sidebar-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      width: 100%;
+      padding: 0.9rem 1rem;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      -webkit-app-region: no-drag;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-btn:hover {
+      background: rgba(0, 255, 170, 0.08);
+      color: var(--accent);
+    }
+
+    .sidebar-btn.active {
+      background: rgba(0, 255, 170, 0.12);
+      color: var(--accent);
+      border-left: 3px solid var(--accent);
+      padding-left: calc(1rem - 3px);
+    }
+
+    .sidebar-btn::before {
+      content: attr(data-icon);
+      font-size: 1.1em;
+    }
+
+    .main-content {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 2rem;
+      -webkit-app-region: no-drag;
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    #twitch.section.active,
+    #kick.section.active {
+      display: flex;
+      height: 100%;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      padding: 1.5rem;
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 15px rgba(0, 255, 170, 0.15);
+    }
+
+    .card h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: 1.5rem;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.5px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-strong);
+      box-shadow: 0 0 15px rgba(0, 255, 170, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: rgba(0, 255, 170, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 170, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(0, 255, 170, 0.18);
+    }
+
+    .btn-danger {
+      background: rgba(255, 90, 90, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(255, 90, 90, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 90, 90, 0.18);
+    }
+
+    .feedback {
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      animation: slideDown 0.3s ease;
+      display: none;
+    }
+
+    .feedback.sucesso {
+      background: rgba(0, 255, 136, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+
+    .feedback.erro {
+      background: rgba(255, 90, 90, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(255, 90, 90, 0.3);
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-log {
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 1rem;
+      height: 400px;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-family: 'Courier New', monospace;
+    }
+
+    .log-entry {
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-left: 3px solid var(--line);
+      padding-left: 0.8rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .log-entry.error {
+      border-left-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .log-entry.success {
+      border-left-color: var(--success);
+      color: var(--success);
+    }
+
+    .log-entry.info {
+      border-left-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .log-entry.warning {
+      border-left-color: var(--warning);
+      color: var(--warning);
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--line-strong);
+        display: flex;
+        overflow-x: auto;
+        padding: 0.5rem;
+      }
+
+      .sidebar-section {
+        margin-bottom: 0;
+        padding: 0 0.5rem;
+      }
+
+      .sidebar-btn {
+        white-space: nowrap;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .main-content {
+        padding: 1.5rem;
+      }
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      min-height: 580px;
+      overflow: hidden;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    body::before {
+      position: fixed;
+    }
+
+    .header {
+      flex: 0 0 100px;
+      height: 100px;
+      padding: 0 105px 0 274px;
+      border-bottom: 1px solid var(--line-strong);
+      background: var(--panel);
+    }
+
+    .header h1 {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      width: 250px;
+      height: 100px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-right: 1px solid var(--line-strong);
+      font-size: 1.15rem;
+      letter-spacing: 0;
+      text-align: center;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 48px;
+      object-fit: contain;
+    }
+
+    .header h1 span {
+      color: #8ddcf0;
+      text-shadow: none;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      -webkit-app-region: no-drag;
+    }
+
+    .header-actions button {
+      min-width: 132px;
+      padding: 0.72rem 1rem;
+      border-radius: 12px;
+    }
+
+    .header-actions .btn-primary {
+      flex: initial;
+      background: transparent;
+      color: var(--success);
+      border: 2px solid var(--success);
+    }
+
+    .header-actions .btn-danger {
+      background: transparent;
+      border: 2px solid var(--danger);
+    }
+
+    .status-badge {
+      position: absolute;
+      right: 68px;
+      bottom: 13px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+
+    .status-badge::before {
+      width: 9px;
+      height: 9px;
+      animation: none;
+    }
+
+    .container {
+      min-height: 0;
+      height: calc(100vh - 100px);
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      display: flex;
+      width: 250px;
+      flex: 0 0 250px;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 18px 12px 14px;
+      background: var(--bg-soft);
+    }
+
+    .sidebar-section {
+      margin-bottom: 16px;
+      padding: 0;
+    }
+
+    .sidebar-section:last-child {
+      margin-top: auto;
+      margin-bottom: 0;
+    }
+
+    .sidebar-title {
+      display: none;
+    }
+
+    .sidebar-btn {
+      min-height: 48px;
+      justify-content: flex-start;
+      gap: 15px;
+      padding: 0 13px;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.86rem;
+      letter-spacing: 0;
+    }
+
+    .sidebar-btn::before {
+      display: none;
+    }
+
+    .sidebar-btn img {
+      width: 25px;
+      height: 25px;
+      flex: 0 0 25px;
+      object-fit: contain;
+    }
+
+    .sidebar-btn:hover,
+    .sidebar-btn.active {
+      background: rgba(0, 255, 170, 0.1);
+      color: var(--accent);
+    }
+
+    .sidebar-btn.active {
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    .main-content {
+      min-width: 0;
+      padding: 26px 30px;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    .section h2 {
+      margin-bottom: 18px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      align-items: start;
+      gap: 22px;
+    }
+
+    .overview-card {
+      min-height: 365px;
+      padding: 18px 16px;
+      border: 1px solid var(--line);
+      border-top: 2px solid #009fe3;
+      border-radius: 18px;
+      background: var(--panel);
+    }
+
+    .overview-card h3 {
+      margin-bottom: 17px;
+      color: #52bff2;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+    }
+
+    .overview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      list-style: none;
+    }
+
+    .overview-list li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      font-size: 0.82rem;
+      overflow-wrap: anywhere;
+    }
+
+    .overview-list img {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 19px;
+      object-fit: contain;
+    }
+
+    .overview-list .detail {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.68rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .status-dot.online {
+      background: var(--success);
+    }
+
+    .overview-twitch-group {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch !important;
+      gap: 0 !important;
+    }
+
+    .overview-network-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .overview-sublist {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 9px 0 2px 17px;
+      list-style: none;
+    }
+
+    .overview-sublist li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.7rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .overview-sublist .status-dot {
+      width: 6px;
+      height: 6px;
+      flex-basis: 6px;
+    }
+
+    .module-network-list {
+      display: grid;
+      gap: 12px;
+      max-width: 820px;
+    }
+
+    .module-group-title {
+      max-width: 820px;
+      margin: 22px 0 12px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      text-transform: uppercase;
+    }
+
+    .module-network-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .module-network-card > img {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      object-fit: contain;
+    }
+
+    .module-network-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .module-network-info h3 {
+      margin-bottom: 5px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .module-network-info p {
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .module-toggle {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+    }
+
+    .module-toggle input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .module-toggle-track {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--line);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .module-toggle-track::after {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--text);
+      content: '';
+      transition: transform 0.2s ease;
+    }
+
+    .module-toggle input:checked + .module-toggle-track {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .module-toggle input:checked + .module-toggle-track::after {
+      transform: translateX(18px);
+      background: var(--bg);
+    }
+
+    .module-toggle input:focus-visible + .module-toggle-track {
+      outline: 2px solid var(--muted);
+      outline-offset: 3px;
+    }
+
+    .module-toggle input:disabled + .module-toggle-track {
+      opacity: 0.55;
+    }
+
+    .module-toggle-state {
+      min-width: 50px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .module-toggle input:checked ~ .module-toggle-state {
+      color: var(--success);
+    }
+
+    .module-footnote {
+      max-width: 820px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.5;
+    }
+
+    .twitch-view-container {
+      display: flex;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .twitch-webview {
+      display: flex;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+    }
+
+    .twitch-view-container[hidden] {
+      display: none;
+    }
+
+    .twitch-config-menu {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 8px 0;
+    }
+
+    .twitch-config-menu[hidden],
+    .twitch-subpage-toolbar[hidden] {
+      display: none;
+    }
+
+    .twitch-menu-button {
+      width: min(100%, 290px);
+      min-height: 56px;
+      flex: 0 0 auto;
+      justify-content: flex-start;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-left: 3px solid #009fe3;
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      text-align: left;
+    }
+
+    .twitch-menu-button:not(:disabled):hover {
+      border-color: #52bff2;
+      border-left-color: #52bff2;
+      background: rgba(0, 159, 227, 0.08);
+      color: #52bff2;
+      transform: translateX(3px);
+    }
+
+    .twitch-menu-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .twitch-messages-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 8px;
+    }
+
+    .twitch-messages-panel[hidden] {
+      display: none;
+    }
+
+    .twitch-messages-intro {
+      max-width: 900px;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    .twitch-messages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 16px;
+      max-width: 1100px;
+    }
+
+    .twitch-message-card {
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .twitch-message-card h3 {
+      color: var(--accent);
+      font-size: 0.9rem;
+      text-transform: uppercase;
+    }
+
+    .twitch-message-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 15px;
+    }
+
+    .twitch-message-field label {
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .twitch-message-field textarea {
+      width: 100%;
+      min-height: 70px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--bg-soft);
+      color: var(--text);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      resize: vertical;
+      -webkit-app-region: no-drag;
+    }
+
+    .twitch-message-field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .twitch-messages-actions {
+      display: flex;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .twitch-messages-actions button {
+      flex: initial;
+    }
+
+    .twitch-subpage-toolbar {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .twitch-subpage-toolbar button {
+      flex: initial;
+      padding: 0.6rem 1rem;
+    }
+
+    .twitch-subpage-toolbar span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 900px) {
+      .header {
+        padding-left: 220px;
+        padding-right: 90px;
+      }
+
+      .header h1 {
+        width: 200px;
+      }
+
+      .sidebar {
+        width: 200px;
+        flex-basis: 200px;
+      }
+
+      .main-content {
+        padding: 22px 18px;
+      }
+
+      .overview-grid {
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      body {
+        min-height: 520px;
+      }
+
+      .header {
+        height: 86px;
+        flex-basis: 86px;
+        padding: 0 82px 0 148px;
+      }
+
+      .header h1 {
+        width: 136px;
+        height: 86px;
+        gap: 5px;
+        font-size: 0.78rem;
+      }
+
+      .brand-logo {
+        width: 30px;
+        height: 38px;
+      }
+
+      .header-actions {
+        gap: 6px;
+      }
+
+      .header-actions button {
+        min-width: 0;
+        padding: 0.58rem 0.62rem;
+        font-size: 0.66rem;
+      }
+
+      .status-badge {
+        right: 50px;
+        bottom: 5px;
+        font-size: 0.62rem;
+      }
+
+      .container {
+        flex-direction: column;
+        height: calc(100vh - 86px);
+      }
+
+      .sidebar {
+        width: 100%;
+        flex: 0 0 auto;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 5px 8px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line-strong);
+      }
+
+      .sidebar-section,
+      .sidebar-section:last-child {
+        display: flex;
+        flex: 0 0 auto;
+        margin: 0;
+      }
+
+      .sidebar-btn {
+        min-height: 42px;
+        gap: 7px;
+        padding: 0 9px;
+        font-size: 0.68rem;
+      }
+
+      .sidebar-btn img {
+        width: 20px;
+        height: 20px;
+        flex-basis: 20px;
+      }
+
+      .main-content {
+        padding: 18px 14px;
+      }
+
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .overview-card {
+        min-height: 0;
+      }
+
+      .module-network-card {
+        gap: 10px;
+        padding: 13px;
+      }
+
+      .module-network-card > img {
+        width: 30px;
+        height: 30px;
+        flex-basis: 30px;
+      }
+
+      .module-toggle {
+        gap: 5px;
+      }
+
+    }
+
+    :root {
+      --bg: #0a0e14;
+      --bg-soft: #101720;
+      --panel: #151f2b;
+      --panel-alt: #1b2937;
+      --line: #2a3a4b;
+      --line-strong: #202c39;
+      --text: #e8f0f8;
+      --muted: #9aafc3;
+      --accent: #52e0bd;
+      --accent-strong: #35c9a5;
+      --shadow: rgba(0, 0, 0, 0.32);
+    }
+
+    *,
+    *::before,
+    *::after {
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 82% 0%, rgba(52, 126, 145, 0.13), transparent 34%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    body::before {
+      background-image:
+        linear-gradient(rgba(111, 174, 193, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(111, 174, 193, 0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .header {
+      background: linear-gradient(110deg, #121c27, #101720 70%);
+      border-bottom-color: var(--line);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.18);
+    }
+
+    .header h1 {
+      border-right-color: var(--line);
+    }
+
+    .header h1 span {
+      color: var(--text);
+      letter-spacing: 0.06em;
+    }
+
+    .brand-logo {
+      filter: drop-shadow(0 5px 12px rgba(82, 224, 189, 0.14));
+    }
+
+    .header-actions button,
+    button,
+    .sidebar-btn,
+    .twitch-menu-button,
+    input,
+    textarea {
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 0 16px;
+      border-width: 1px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.035em;
+      text-transform: none;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger {
+      min-height: 44px;
+      padding: 0 16px;
+      border-style: solid;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.035em;
+      text-transform: none;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #0a0e14;
+      box-shadow: 0 8px 20px rgba(82, 224, 189, 0.13);
+    }
+
+    .btn-primary:hover {
+      border-color: var(--accent-strong);
+      background: var(--accent-strong);
+      box-shadow: 0 10px 24px rgba(82, 224, 189, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      border-color: rgba(82, 224, 189, 0.25);
+      background: rgba(82, 224, 189, 0.08);
+      color: var(--accent);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: rgba(82, 224, 189, 0.14);
+      box-shadow: 0 8px 20px rgba(82, 224, 189, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      border-color: rgba(255, 90, 90, 0.25);
+      background: rgba(255, 90, 90, 0.08);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      border-color: var(--danger);
+      background: rgba(255, 90, 90, 0.15);
+      box-shadow: 0 8px 20px rgba(255, 90, 90, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active,
+    .btn-secondary:active,
+    .btn-danger:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled,
+    .btn-secondary:disabled,
+    .btn-danger:disabled {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .button-group button {
+      flex: 1;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .header-actions .btn-primary {
+      border-width: 1px;
+      border-radius: 10px;
+      background: rgba(82, 224, 189, 0.1);
+    }
+
+    .header-actions .btn-danger {
+      border-width: 1px;
+      border-radius: 10px;
+      background: rgba(255, 90, 90, 0.08);
+    }
+
+    .status-badge {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(10, 14, 20, 0.65);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .status-badge.ativo {
+      border-color: rgba(82, 224, 189, 0.35);
+      background: rgba(82, 224, 189, 0.1);
+    }
+
+    .container {
+      background: rgba(9, 13, 19, 0.5);
+    }
+
+    .sidebar {
+      border-right-color: var(--line);
+      background: rgba(15, 22, 31, 0.94);
+    }
+
+    .sidebar-btn {
+      color: #a9bacb;
+      font-weight: 600;
+      transition: color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .sidebar-btn img {
+      filter: saturate(0.82);
+      transition: transform 160ms ease;
+    }
+
+    .sidebar-btn:hover {
+      background: rgba(82, 224, 189, 0.07);
+      color: var(--text);
+    }
+
+    .sidebar-btn:hover img {
+      transform: scale(1.06);
+    }
+
+    .sidebar-btn.active {
+      border-left-color: var(--accent);
+      background: linear-gradient(90deg, rgba(82, 224, 189, 0.15), rgba(82, 224, 189, 0.045));
+      color: var(--accent);
+    }
+
+    .main-content {
+      background: transparent;
+      scrollbar-color: #35495b transparent;
+      scrollbar-width: thin;
+    }
+
+    .section h2 {
+      position: relative;
+      margin-bottom: 24px;
+      color: #f3f7fb;
+      font-size: 1.35rem;
+      letter-spacing: -0.025em;
+      text-transform: none;
+    }
+
+    .section h2::after {
+      display: block;
+      width: 42px;
+      height: 3px;
+      margin-top: 10px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), rgba(82, 224, 189, 0.15));
+      content: '';
+    }
+
+    .overview-card,
+    .module-network-card,
+    .twitch-message-card,
+    .card {
+      border-color: var(--line);
+      background: linear-gradient(145deg, rgba(23, 34, 47, 0.98), rgba(17, 25, 35, 0.98));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.13);
+    }
+
+    .overview-card {
+      border-top: 2px solid rgba(82, 224, 189, 0.62);
+      border-radius: 14px;
+    }
+
+    .overview-card h3,
+    .module-group-title,
+    .twitch-message-card h3 {
+      color: var(--accent);
+    }
+
+    .overview-card:hover,
+    .module-network-card:hover,
+    .twitch-message-card:hover {
+      border-color: rgba(82, 224, 189, 0.42);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .overview-list li,
+    .module-network-info p,
+    .module-footnote,
+    .twitch-messages-intro {
+      color: var(--muted);
+    }
+
+    .module-network-card {
+      border-radius: 13px;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .module-network-card > img {
+      padding: 6px;
+      border: 1px solid rgba(154, 175, 195, 0.12);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .module-network-info h3 {
+      color: #eff5fb;
+    }
+
+    .module-toggle-track {
+      border-color: #394b5e;
+      background: #293747;
+    }
+
+    .module-toggle input:checked + .module-toggle-track {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .twitch-config-menu {
+      gap: 12px;
+    }
+
+    .twitch-menu-button {
+      border-color: var(--line);
+      border-left-color: var(--accent);
+      border-radius: 12px;
+      background: linear-gradient(105deg, rgba(21, 31, 43, 0.98), rgba(16, 23, 32, 0.98));
+      font-weight: 600;
+    }
+
+    .twitch-menu-button:not(:disabled):hover {
+      border-color: var(--accent);
+      border-left-color: var(--accent);
+      background: rgba(82, 224, 189, 0.08);
+      color: var(--accent);
+      transform: translateX(3px);
+    }
+
+    .twitch-message-card {
+      border-radius: 14px;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .twitch-message-card h3 {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      letter-spacing: 0.04em;
+    }
+
+    .twitch-message-field label {
+      color: #c5d3df;
+      letter-spacing: 0.035em;
+    }
+
+    .twitch-message-field textarea {
+      border-color: #304254;
+      border-radius: 9px;
+      background: #0e151d;
+      color: var(--text);
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .twitch-message-field textarea:focus {
+      border-color: var(--accent);
+      background: #111b25;
+      box-shadow: 0 0 0 3px rgba(82, 224, 189, 0.1);
+    }
+
+    .feedback {
+      border-radius: 10px;
+    }
+
+    #config .config-intro {
+      margin: -8px 0 24px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    #config .config-section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 18px;
+      margin-bottom: 18px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(23, 34, 47, 0.88), rgba(17, 25, 35, 0.88));
+    }
+
+    #config .config-section h3 {
+      grid-column: 1 / -1;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.13em;
+    }
+
+    #config .config-section > p,
+    #config .config-section > button {
+      grid-column: 1 / -1;
+    }
+
+    #config .config-tools-actions {
+      grid-column: 1 / -1;
+      margin-top: 0;
+    }
+
+    #config .config-section > p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    #config .form-group {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      margin-bottom: 18px;
+    }
+
+    #config .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    #config label {
+      margin-bottom: 8px;
+      color: #c5d3df;
+      font-size: 0.76rem;
+      letter-spacing: 0.035em;
+    }
+
+    #config input,
+    #config textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0e151d;
+      color: var(--text);
+      font-size: 0.9rem;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    #config input::placeholder,
+    #config textarea::placeholder {
+      color: #6f8395;
+    }
+
+    #config input:focus,
+    #config textarea:focus {
+      border-color: var(--accent);
+      background: #111b25;
+      box-shadow: 0 0 0 3px rgba(82, 224, 189, 0.1);
+    }
+
+    #config textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    #config small {
+      margin-top: 7px;
+      color: #8297aa;
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    #config .config-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    #config .config-actions button {
+      min-width: 150px;
+    }
+
+    #config .config-actions .btn-primary {
+      flex: 0 1 190px;
+    }
+
+    @media (max-width: 760px) {
+      #config .config-section {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 18px 14px;
+      }
+
+      #config .config-section h3,
+      #config .config-section > p,
+      #config .config-section > button {
+        grid-column: 1;
+      }
+
+      #config .config-actions {
+        flex-direction: column;
+      }
+
+      #config .config-actions button,
+      #config .config-actions .btn-primary {
+        width: 100%;
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .header {
+        background: #121c27;
+      }
+
+      .header h1 {
+        border-right-color: var(--line);
+      }
+
+      .sidebar {
+        background: #101720;
+      }
+
+      .sidebar-btn.active {
+        border-left-color: transparent;
+        border-bottom: 2px solid var(--accent);
+        padding-left: 9px;
+      }
+
+      .overview-card {
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1><img class="brand-logo" src="../icons/logo.png" alt=""><span>CHICK BOT</span></h1>
+    <div class="header-actions">
+      <button class="btn-primary" id="iniciarBtn">Iniciar bot</button>
+      <button class="btn-danger" id="pararBtn">Parar bot</button>
+    </div>
+    <div class="status-badge" id="statusBadge">Desligado</div>
+  </div>
+
+  <div class="container">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <button class="sidebar-btn active" data-section="inicio"><img src="../icons/inicio.png" alt="">Início</button>
+        <button class="sidebar-btn" data-section="modulos"><img src="../icons/modulos.png" alt="">Módulos</button>
+        <button class="sidebar-btn" data-section="chat"><img src="../icons/chat.png" alt="">Chat</button>
+        <button class="sidebar-btn" data-section="twitch"><img src="../icons/twitch.png" alt="">Twitch</button>
+        <button class="sidebar-btn" data-section="kick"><img src="../icons/kick.png" alt="">Kick</button>
+        <button class="sidebar-btn" data-section="youtube"><img src="../icons/youtube.png" alt="">YouTube</button>
+        <button class="sidebar-btn" data-section="logs"><img src="../icons/logs.png" alt="">Logs</button>
+      </div>
+
+      <div class="sidebar-section">
+        <button class="sidebar-btn" data-section="config"><img src="../icons/config.png" alt="">Configurações</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <!-- Seção Início -->
+      <div class="section active" id="inicio">
+        <h2>Visão geral</h2>
+        <div id="feedbackInicio" class="feedback"></div>
+
+        <div class="overview-grid">
+          <section class="overview-card">
+            <h3>Módulos</h3>
+            <ul class="overview-list">
+              <li class="overview-twitch-group">
+                <div class="overview-network-label">
+                  <span class="status-dot" data-network-indicator="twitch"></span>
+                  <span>Twitch</span>
+                </div>
+                <ul class="overview-sublist" aria-label="Módulos da Twitch">
+                  <li><span class="status-dot" data-twitch-module-indicator="announceShoutout"></span>Anunciar shoutout</li>
+                  <li><span class="status-dot" data-twitch-module-indicator="clipDiscordAnnouncement"></span>Anúncio de clips no Discord</li>
+                  <li><span class="status-dot" data-twitch-module-indicator="liveDiscordAnnouncement"></span>Anúncio de lives no Discord</li>
+                  <li><span class="status-dot" data-twitch-module-indicator="clipCreation"></span>Criação de clips</li>
+                  <li><span class="status-dot" data-twitch-module-indicator="shoutoutQueue"></span>Fila de shoutout</li>
+                  <li><span class="status-dot" data-twitch-module-indicator="automaticShoutout"></span>Shoutout automático</li>
+                  <li><span class="status-dot" data-twitch-module-indicator="manualShoutout"></span>Shoutout manual</li>
+                </ul>
+              </li>
+              <li><span class="status-dot" data-network-indicator="youtube"></span>YouTube</li>
+              <li><span class="status-dot" data-network-indicator="kick"></span>Kick</li>
+            </ul>
+          </section>
+
+          <section class="overview-card">
+            <h3>Bot</h3>
+            <ul class="overview-list">
+              <li><img src="../icons/twitch.png" alt=""><span>Twitch<span class="detail" data-bot-account="twitch">Conta não configurada</span></span></li>
+              <li><img src="../icons/kick.png" alt=""><span>Kick<span class="detail" data-bot-account="kick">Conta não configurada</span></span></li>
+              <li><img src="../icons/youtube.png" alt=""><span>YouTube<span class="detail">Integração indisponível</span></span></li>
+            </ul>
+          </section>
+
+          <section class="overview-card">
+            <h3>Canais</h3>
+            <ul class="overview-list">
+              <li><img src="../icons/twitch.png" alt=""><span>Twitch<span class="detail" data-channel="twitch">Não configurado</span></span></li>
+              <li><img src="../icons/kick.png" alt=""><span>Kick<span class="detail" data-channel="kick">Não configurado</span></span></li>
+              <li><img src="../icons/youtube.png" alt=""><span>YouTube<span class="detail">Não configurado</span></span></li>
+            </ul>
+          </section>
+        </div>
+
+      </div>
+
+      <!-- Seção Módulos -->
+      <div class="section" id="modulos">
+        <h2>Gerenciador de Módulos</h2>
+        <div id="feedbackModulos" class="feedback"></div>
+        <h3 class="module-group-title">Redes gerais</h3>
+        <p style="color: var(--muted); margin-bottom: 1.25rem;">Ative ou desative as redes que o bot deve utilizar.</p>
+
+        <div class="module-network-list">
+          <article class="module-network-card">
+            <img src="../icons/twitch.png" alt="">
+            <div class="module-network-info">
+              <h3>Twitch</h3>
+              <p>Chat, eventos e módulos integrados à Twitch.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-network-toggle="twitch" aria-label="Ativar módulo Twitch" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-network-state="twitch">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/youtube.png" alt="">
+            <div class="module-network-info">
+              <h3>YouTube</h3>
+              <p>A preferência fica salva; a integração com o YouTube ainda não está disponível.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-network-toggle="youtube" aria-label="Ativar módulo YouTube" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-network-state="youtube">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/kick.png" alt="">
+            <div class="module-network-info">
+              <h3>Kick</h3>
+              <p>Chat e eventos integrados à Kick.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-network-toggle="kick" aria-label="Ativar módulo Kick" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-network-state="kick">Carregando</span>
+            </label>
+          </article>
+        </div>
+        <h3 class="module-group-title">Módulos específicos da Twitch</h3>
+        <div class="module-network-list">
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Anunciar shoutout</h3>
+              <p>Publica o anúncio no chat após um shoutout bem-sucedido.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="announceShoutout" aria-label="Ativar anúncio de shoutout na Twitch" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="announceShoutout">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Anúncio de clips no Discord</h3>
+              <p>Envia ao Discord o link dos clips criados pelo bot.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="clipDiscordAnnouncement" aria-label="Ativar anúncio de clips no Discord" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="clipDiscordAnnouncement">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Anúncio de lives no Discord</h3>
+              <p>Envia ao Discord avisos quando a live começa ou termina.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="liveDiscordAnnouncement" aria-label="Ativar anúncio de lives no Discord" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="liveDiscordAnnouncement">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Criação de clips</h3>
+              <p>Permite criar clips da Twitch pelos comandos do chat.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="clipCreation" aria-label="Ativar criação de clips da Twitch" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="clipCreation">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Fila de shoutout</h3>
+              <p>Processa em sequência os shoutouts aguardando na fila.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="shoutoutQueue" aria-label="Ativar fila de shoutout da Twitch" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="shoutoutQueue">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Shoutout automático</h3>
+              <p>Envia shoutout automático para parceiros e raids recebidas.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="automaticShoutout" aria-label="Ativar shoutout automático da Twitch" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="automaticShoutout">Carregando</span>
+            </label>
+          </article>
+
+          <article class="module-network-card">
+            <img src="../icons/logo.png" alt="">
+            <div class="module-network-info">
+              <h3>Shoutout manual</h3>
+              <p>Permite que moderadores solicitem shoutouts pelo chat.</p>
+            </div>
+            <label class="module-toggle">
+              <input type="checkbox" data-twitch-module-toggle="manualShoutout" aria-label="Ativar shoutout manual da Twitch" disabled>
+              <span class="module-toggle-track" aria-hidden="true"></span>
+              <span class="module-toggle-state" data-twitch-module-state="manualShoutout">Carregando</span>
+            </label>
+          </article>
+        </div>
+        <p class="module-footnote">As alterações são salvas automaticamente e aplicadas ao iniciar o bot novamente.</p>
+      </div>
+
+      <!-- Seção Logs -->
+      <div class="section" id="logs">
+        <h2>Logs & Erros</h2>
+        <div id="feedbackLogs" class="feedback"></div>
+
+        <div style="margin-bottom: 1rem;">
+          <button class="btn-primary" id="limparLogsBtn" style="width: auto;">🗑️ Limpar Logs</button>
+          <button class="btn-secondary" id="pausarLogsBtn" style="width: auto;">⏸️ Pausar</button>
+        </div>
+
+        <div class="chat-log" id="chatLog">
+          <div class="log-entry info">
+            ▸ Sistema inicializado. Aguardando eventos...
+          </div>
+        </div>
+
+        <p style="color: var(--muted); font-size: 0.85rem;">Último log: <span id="ultimoLog">Nunca</span></p>
+      </div>
+
+    <!-- Seção Chat -->
+      <div class="section" id="chat">
+        <h2>💬 Chat & Mensagens</h2>
+        <div id="feedbackChat" class="feedback"></div>
+
+        <div style="margin-bottom: 2rem; padding: 1.5rem; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 4px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+            <label style="color: #fff; font-weight: 600; font-size: 0.9rem; text-transform: uppercase;">🎯 Modo Overlay (Sobreposição)</label>
+            
+            <!-- Novo Botão Toggle Estilizado -->
+            <button id="toggleOverlayBtn" class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem; min-width: 110px;">
+              Overlay: OFF
+            </button>
+          </div>
+          <p style="color: var(--muted); font-size: 0.85rem;">Ativa um painel flutuante que fica sobre outros aplicativos. Perfeito para streaming!</p>
+        </div>
+
+        <div style="margin-bottom: 2rem;">
+          <h3 style="color: var(--accent); font-size: 1rem; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;">📊 Visualizador de Chat</h3>
+          <div style="background: var(--panel); border: 1px solid var(--line-strong); border-radius: 4px; height: 400px; overflow-y: auto; padding: 1rem;">
+            <div id="chatViewer" style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <p style="color: var(--muted); text-align: center; padding: 2rem;">Nenhuma mensagem ainda. Inicie o bot para ver mensagens do chat.</p>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+          <button class="btn-secondary" id="limparChatBtn" style="flex: 1;">🗑️ Limpar Chat</button>
+          <button class="btn-secondary" id="pausarChatBtn" style="flex: 1;">⏸️ Pausar</button>
+        </div>
+      </div>
+
+      <!-- Seção Twitch -->
+      <div class="section" id="twitch">
+        <h2>Twitch</h2>
+        <div id="feedbackTwitch" class="feedback"></div>
+        <div class="twitch-config-menu" id="twitchConfigMenu">
+          <button class="twitch-menu-button" type="button" id="twitchMessagesBtn">Mensagens</button>
+          <button class="twitch-menu-button" type="button" data-twitch-page="/shoutout" data-twitch-page-title="Shoutouts">Shoutouts</button>
+          <button class="twitch-menu-button" type="button" data-twitch-page="/bot-twitch" data-twitch-page-title="Autenticação">Autenticação</button>
+        </div>
+        <div class="twitch-subpage-toolbar" id="twitchSubpageToolbar" hidden>
+          <button class="btn-secondary" type="button" id="twitchBackConfigBtn">Voltar</button>
+          <span id="twitchCurrentPageTitle"></span>
+        </div>
+        <div class="twitch-messages-panel" id="twitchMessagesPanel" hidden>
+          <p class="twitch-messages-intro">Personalize os anúncios enviados ao Discord quando uma live começar ou terminar. Use <code>{streamer}</code> para inserir automaticamente o nome do canal da Twitch.</p>
+          <form id="discordMessagesForm">
+            <div class="twitch-messages-grid">
+              <section class="twitch-message-card">
+                <h3>Live iniciada</h3>
+                <div class="twitch-message-field">
+                  <label for="discordLiveStartContent">Mensagem</label>
+                  <textarea id="discordLiveStartContent" data-discord-message="liveStart.content" maxlength="2000"></textarea>
+                </div>
+                <div class="twitch-message-field">
+                  <label for="discordLiveStartTitle">Título do embed</label>
+                  <textarea id="discordLiveStartTitle" data-discord-message="liveStart.title" maxlength="256"></textarea>
+                </div>
+                <div class="twitch-message-field">
+                  <label for="discordLiveStartDescription">Descrição</label>
+                  <textarea id="discordLiveStartDescription" data-discord-message="liveStart.description" maxlength="4096"></textarea>
+                </div>
+                <div class="twitch-message-field">
+                  <label for="discordLiveStartFooter">Rodapé</label>
+                  <textarea id="discordLiveStartFooter" data-discord-message="liveStart.footer" maxlength="2048"></textarea>
+                </div>
+              </section>
+              <section class="twitch-message-card">
+                <h3>Live encerrada</h3>
+                <div class="twitch-message-field">
+                  <label for="discordLiveEndContent">Mensagem</label>
+                  <textarea id="discordLiveEndContent" data-discord-message="liveEnd.content" maxlength="2000"></textarea>
+                </div>
+                <div class="twitch-message-field">
+                  <label for="discordLiveEndTitle">Título do embed</label>
+                  <textarea id="discordLiveEndTitle" data-discord-message="liveEnd.title" maxlength="256"></textarea>
+                </div>
+                <div class="twitch-message-field">
+                  <label for="discordLiveEndDescription">Descrição</label>
+                  <textarea id="discordLiveEndDescription" data-discord-message="liveEnd.description" maxlength="4096"></textarea>
+                </div>
+                <div class="twitch-message-field">
+                  <label for="discordLiveEndFooter">Rodapé</label>
+                  <textarea id="discordLiveEndFooter" data-discord-message="liveEnd.footer" maxlength="2048"></textarea>
+                </div>
+              </section>
+            </div>
+            <div class="twitch-messages-actions">
+              <button class="btn-primary" type="submit" id="saveDiscordMessagesBtn" disabled>Salvar mensagens</button>
+            </div>
+          </form>
+        </div>
+        <div class="twitch-view-container" id="twitchWebContainer" hidden>
+          <webview
+            id="twitchWebview"
+            class="twitch-webview"
+            src="about:blank"
+            partition="persist:twitch-site"
+            webpreferences="nodeIntegration=no,contextIsolation=yes,webSecurity=yes">
+          </webview>
+        </div>
+      </div>
+
+      <div class="section" id="kick">
+        <h2>Kick</h2>
+        <div class="twitch-view-container" id="kickWebContainer" hidden>
+          <webview
+            id="kickWebview"
+            class="twitch-webview"
+            src="about:blank"
+            partition="persist:kick-site"
+            webpreferences="nodeIntegration=no,contextIsolation=yes,webSecurity=yes">
+          </webview>
+        </div>
+      </div>
+
+      <div class="section" id="youtube">
+        <h2>YouTube</h2>
+        <p class="module-footnote">A integração com o YouTube ainda não está disponível.</p>
+      </div>
+
+      <div class="section" id="config">
+        <h2>Configurações</h2>
+        <p class="config-intro">Gerencie as contas, integrações, ferramentas e atualizações do CHICKBOT.</p>
+        <div id="feedbackConfiguracoes" class="feedback"></div>
+
+        <form id="configForm" class="config-form">
+          <div class="config-section">
+            <h3>Kick</h3>
+
+            <div class="form-group">
+              <label for="botNameKick">Nome do bot</label>
+              <input type="text" id="botNameKick" name="botNameKick" placeholder="Ex: erick_barb" required>
+              <small>O nome usado pelo seu bot na Kick.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="broadcasterNameKick">Nome do streamer</label>
+              <input type="text" id="broadcasterNameKick" name="broadcasterNameKick" placeholder="Ex: erick_barb" required>
+              <small>O nome do canal do streamer na Kick.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="NgrokURL">URL do ngrok</label>
+              <input type="text" id="NgrokURL" name="NgrokURL" placeholder="seu-link.ngrok-free.dev" required>
+              <small>URL gerada pelo ngrok.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="NgrokAuthToken">Token de autenticação do ngrok</label>
+              <input type="password" id="NgrokAuthToken" name="NgrokAuthToken" required>
+              <small>Gere um token no painel do ngrok.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="secretKick">Secret da Kick</label>
+              <input type="password" id="secretKick" name="secretKick" required>
+              <small>Credencial criada nas configurações de desenvolvedor da Kick.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="clientidKick">Client ID da Kick</label>
+              <input type="password" id="clientidKick" name="clientidKick" required>
+              <small>Credencial criada nas configurações de desenvolvedor da Kick.</small>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <h3>Twitch</h3>
+
+            <div class="form-group">
+              <label for="botName">Nome do bot</label>
+              <input type="text" id="botName" name="botName" placeholder="Ex: erick_barb" required>
+              <small>O nome usado pelo seu bot na Twitch.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="broadcasterName">Nome do streamer</label>
+              <input type="text" id="broadcasterName" name="broadcasterName" placeholder="Ex: erick_barb" required>
+              <small>O nome do canal do streamer na Twitch.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="secret">Secret da Twitch</label>
+              <input type="password" id="secret" name="secret" required>
+              <small>Credencial criada no console de desenvolvedor da Twitch.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="clientid">Client ID da Twitch</label>
+              <input type="password" id="clientid" name="clientid" required>
+              <small>Credencial criada no console de desenvolvedor da Twitch.</small>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <h3>Discord</h3>
+
+            <div class="form-group">
+              <label for="discordWebhook">Webhook para anúncios de lives</label>
+              <textarea id="discordWebhook" name="webhookUrl" placeholder="Cole a URL do webhook do Discord aqui..."></textarea>
+              <small>Destino das notificações de lives no Discord.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="discordWebhookClip">Webhook para anúncios de clipes</label>
+              <textarea id="discordWebhookClip" name="webhookUrlClip" placeholder="Cole a URL do webhook do Discord para enviar clipes aqui..."></textarea>
+              <small>Destino das notificações de clipes no Discord.</small>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <h3>Atualizações</h3>
+            <p>Verifique manualmente se há uma nova versão do CHICKBOT.</p>
+            <button type="button" class="btn-secondary" id="checkUpdatesBtn">🔄 Verificar atualizações</button>
+          </div>
+
+          <div class="config-section">
+            <h3>Ferramentas</h3>
+            <div class="button-group config-tools-actions">
+              <button type="button" class="btn-secondary" id="abrirLogsBtn">Abrir logs</button>
+              <button type="button" class="btn-secondary" id="paginaWebBtn">Abrir painel web</button>
+              <button type="button" class="btn-secondary" id="recarregarBtn">🔄 Recarregar Dashboard</button>
+            </div>
+          </div>
+
+          <div class="config-actions">
+            <button type="reset" class="btn-secondary">Limpar</button>
+            <button type="submit" class="btn-primary">💾 Salvar configurações</button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal de Visualização de Logs -->
+  <div id="logsModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); z-index: 1000; -webkit-app-region: no-drag;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 1000px; max-height: 90vh; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 4px; display: flex; flex-direction: column; overflow: hidden;">
+      
+      <!-- Header do Modal -->
+      <div style="padding: 1.5rem; border-bottom: 1px solid var(--line-strong); display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0; font-size: 1.2rem; color: #fff;">📁 Visualizar Logs</h2>
+        <button id="fecharLogsModal" style="background: rgba(255, 90, 90, 0.12); color: var(--danger); border: 1px solid rgba(255, 90, 90, 0.3); padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; font-weight: 600;">✕ Fechar</button>
+      </div>
+
+      <!-- Conteúdo do Modal -->
+      <div style="display: flex; flex: 1; overflow: hidden; gap: 1rem; padding: 1.5rem;">
+        
+        <!-- Lista de Logs -->
+        <div style="width: 250px; border: 1px solid var(--line-strong); border-radius: 4px; overflow-y: auto;">
+          <div id="logsList" style="padding: 1rem;">
+            <p style="color: var(--muted); text-align: center;">Carregando logs...</p>
+          </div>
+        </div>
+
+        <!-- Conteúdo do Log -->
+        <div style="flex: 1; border: 1px solid var(--line-strong); border-radius: 4px; overflow-y: auto;">
+          <pre id="logsContent" style="margin: 0; padding: 1rem; font-size: 0.8rem; color: var(--accent); white-space: pre-wrap; word-wrap: break-word; font-family: 'Courier New', monospace; line-height: 1.5;">Selecione um log para visualizar</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+  <script src="config.js"></script>
+</body>
+</html>

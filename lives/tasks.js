@@ -1,14 +1,31 @@
-import { refreshToken } from "./auth.js";
-import { readBotConfig, readTokenFromFile } from "./files.js";
-import { queueShoutouts } from "./shoutout.js";
+import { refreshToken } from "./twitch/auth.js";
+import { ArrayStreamers, queueShoutouts } from "./twitch/shoutout.js";
+import { MESSAGES_FILE, readBotConfig, readTokenFromFile } from "./files.js";
+import { RefreshTokenKick } from "./kick/auth.js";
+import { isTwitchModuleEnabled } from "./twitch/module-settings.js";
+import { createRequire } from "node:module";
 
-export async function tasks() {
+const require = createRequire(import.meta.url);
+const { createDiscordMessageStore, renderDiscordMessage } = require("../screen/core/discord-message-store.cjs");
+const discordMessageStore = createDiscordMessageStore(MESSAGES_FILE);
+
+export async function tasks({ twitchEnabled = true, kickEnabled = true } = {}) {
     async function taskToken() {
-        try {
-            await checkRefreshToken();
-        } catch (error) {
-            console.error("Erro na task de checar os tokens", error);
-        } finally {
+        if (twitchEnabled) {
+            try {
+                await checkRefreshToken();
+            } catch (error) {
+                console.error("Erro ao verificar o token da Twitch:", error);
+            }
+        }
+        if (kickEnabled) {
+            try {
+                await checkRefreshTokenKick();
+            } catch (error) {
+                console.error("Erro ao verificar o token da Kick:", error);
+            }
+        }
+        if (twitchEnabled || kickEnabled) {
             setTimeout(taskToken, 300000);
         }
     }
@@ -30,11 +47,36 @@ export async function tasks() {
             setTimeout(shoutoutQueue, 120000);
         }
     }
-    shoutoutQueue();
+    if (twitchEnabled) {
+        if (isTwitchModuleEnabled('shoutoutQueue')) {
+            shoutoutQueue();
+        }
+        if (isTwitchModuleEnabled('liveDiscordAnnouncement')) {
+            taskLiveOn();
+        }
+    }
     taskToken();
-    taskLiveOn();
 }
-
+async function checkRefreshTokenKick() {
+    try {
+        const timeStampNow = Math.floor(Date.now() / 1000);
+        const timeStampExpireStr = readBotConfig('timeStampKick');
+        if (!timeStampExpireStr) {
+            console.log("Nenhum timestamp de expiração encontrado. Renovando token...");
+            await RefreshTokenKick();
+            return;
+        }
+        const timeStampInt = parseInt(timeStampExpireStr, 10);
+        const timeStampExpire = timeStampInt - 100
+        
+        if (timeStampNow >= timeStampExpire) {
+            console.log("Token expirado ou próximo de expirar. Executando renovação...");
+            await RefreshTokenKick();
+        }
+    } catch (erro) {
+        console.error("Erro ao verificar renovação do token:", erro.message);
+    }
+}
 async function checkRefreshToken() {
     try {
         const timeStampNow = Math.floor(Date.now() / 1000);
@@ -48,7 +90,7 @@ async function checkRefreshToken() {
         const timeStampExpire = timeStampInt - 1000
         
         if (timeStampNow >= timeStampExpire) {
-            console.log("Token expirado ou próximo de expirar. Executando renovação...");
+            console.log("Token expirado ou próximo de expirar.");
             await refreshToken();
         }
     } catch (erro) {
@@ -59,8 +101,12 @@ const clientId = process.env.CLIENT_ID;
 let live = false;
 async function sendDiscordWebHook() {
     let msg;
-    let streamername = 'jessynhaa_';
+    let streamername = readBotConfig('broadcasterName');
+    let kickName = readBotConfig('broadcasterNameKick');
     let link = readBotConfig('discWebHook');
+    const messages = discordMessageStore.read();
+    const twitchUrl = streamername ? `https://www.twitch.tv/${encodeURIComponent(streamername)}` : 'https://www.twitch.tv';
+    const kickUrl = kickName ? `https://kick.com/${encodeURIComponent(kickName)}` : 'https://kick.com';
 
     let response = await fetch(`https://api.twitch.tv/helix/streams?user_login=${streamername}`, {
         method: 'GET',
@@ -78,12 +124,10 @@ async function sendDiscordWebHook() {
         console.error('Resposta inválida da Twitch ao consultar a live:', error.message);
         return;
     }
-
     if (!response.ok && response.status != 401) {
         console.error('Falha ao consultar a live:', response.status, res);
         return;
     }
-
     const streams = Array.isArray(res.data) ? res.data : [];
     let triggerWebhook = false;
     if (streams.length > 0) {
@@ -91,26 +135,25 @@ async function sendDiscordWebHook() {
         const imgLive = streamInfo.thumbnail_url
             ? streamInfo.thumbnail_url.replace('{width}', '1280').replace('{height}', '720')
             : '';
-
         if (!live) { 
             live = true; 
             triggerWebhook = true;
             msg = {
-                "content": "# LIVE ON! 🔴 #\n  || @everyone ||",
+                "content": renderDiscordMessage(messages.liveStart.content, streamername),
                 "embeds": [
                     {
-                        "title": "** A LIVE DA JESSYNHA COMEÇOU **",
-                        "description": "A LIVE MAIS LEGAL DA TWITCH COMEÇOU, CORRA PARA NÃO PERDER",
+                        ...(messages.liveStart.title ? { "title": renderDiscordMessage(messages.liveStart.title, streamername) } : {}),
+                        ...(messages.liveStart.description ? { "description": renderDiscordMessage(messages.liveStart.description, streamername) } : {}),
                         "color": 5814783,
                         "fields": [
                         {
                                 "name": "TWITCH",
-                                "value": "[CLIQUE AQUI PARA NÃO PERDER MAIS](https://www.twitch.tv/jessynhaa_)",
+                                "value": `[CLIQUE AQUI PARA ACESSAR A TWITCH](${twitchUrl})`,
                                 "inline": true
                             },
                             {
                             "name": "KICK",
-                            "value": "[CLIQUE AQUI PARA ACESSAR A KICK](https://kick.com/)",
+                            "value": `[CLIQUE AQUI PARA ACESSAR A KICK](${kickUrl})`,
                             "inline": false
                             }
                         ],
@@ -118,48 +161,48 @@ async function sendDiscordWebHook() {
                             "url": imgLive
                         },
                         "timestamp": new Date().toISOString(),
-                        "footer": {
-                            "text": "APROVEITA E SEGUE",
+                        ...(messages.liveStart.footer ? { "footer": {
+                            "text": renderDiscordMessage(messages.liveStart.footer, streamername),
                             "icon_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/0871471d-c9b9-4e8b-9756-e97cf73f909b-profile_image-70x70.png"
-                        }
+                        } } : {})
                     }
                 ]
             };
         }
     } else {
         if (live) {
+            ArrayStreamers();
             live = false;
             triggerWebhook = true;
             msg = {
-                "content": "LIVE OFF! ⚪",
+                "content": renderDiscordMessage(messages.liveEnd.content, streamername),
                 "embeds": [
                     {
-                        "title": "A LIVE TERMINOU",
-                        "description": "VOCÊ NÃO CONSEGUIU ACOMPANHA A LIVE DA JESSYNHA HOJE",
+                        ...(messages.liveEnd.title ? { "title": renderDiscordMessage(messages.liveEnd.title, streamername) } : {}),
+                        ...(messages.liveEnd.description ? { "description": renderDiscordMessage(messages.liveEnd.description, streamername) } : {}),
                         "color": 15548997,
                         "fields": [
                             {
                                 "name": "TWITCH",
-                                "value": "[CLIQUE AQUI PARA NÃO PERDER MAIS](https://www.twitch.tv/jessynhaa_)",
+                                "value": `[CLIQUE AQUI PARA ACESSAR A TWITCH](${twitchUrl})`,
                                 "inline": true
                             },
                             {
                             "name": "KICK",
-                            "value": "[CLIQUE AQUI PARA ACESSAR A KICK](https://kick.com/)",
+                            "value": `[CLIQUE AQUI PARA ACESSAR A KICK](${kickUrl})`,
                             "inline": false
                             }
                         ],
                         "timestamp": new Date().toISOString(),
-                        "footer": {
-                            "text": "AINDA DA TEMPO DE SEGUIR",
+                        ...(messages.liveEnd.footer ? { "footer": {
+                            "text": renderDiscordMessage(messages.liveEnd.footer, streamername),
                             "icon_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/0871471d-c9b9-4e8b-9756-e97cf73f909b-profile_image-70x70.png"
-                        }
+                        } } : {})
                     }
                 ]
             };
         }
     }
-    //console.log(res);
     if (triggerWebhook && msg) {
         await fetch(link, {
             method: 'POST',
