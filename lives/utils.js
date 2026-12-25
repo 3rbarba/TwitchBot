@@ -1,5 +1,5 @@
 import { refreshToken } from './twitch/auth.js';
-import { readTokenFromFile, readBotConfig, readTokenFromFileKick } from './files.js';
+import {readTokenFromFile, readBotConfig, readTokenFromFileKick, saveBotName} from './files.js';
 import { RefreshTokenKick } from './kick/auth.js';
 
 const url = 'https://api.twitch.tv/helix/users';
@@ -71,6 +71,48 @@ export async function getStreamerByName(streamer) {
   }
   const data = await response.json();
   return data.data?.[0] || null;
+}
+
+export async function saveNameLogin() {
+  const token = readTokenFromFile('access_token');
+  if (!token) {
+    sendLog(formatLog('Access token não encontrado.', 'error'), 'error');
+    return null;
+  }
+
+  const url = 'https://id.twitch.tv/oauth2/userinfo';
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  });
+
+  if (response.status === 401) {
+    console.warn("Token expirado ao buscar bot. Tentando renovar");
+    const renewed = await refreshToken();
+    if (renewed) {
+      return await saveNameLogin();
+    }
+    return null;
+  }
+
+  if (!response.ok) {
+    const details = await response.text();
+    sendLog(formatLog(`Erro no /userinfo (${response.status}): ${details}`, 'error'), 'error');
+    return null;
+  }
+
+  const data = await response.json();
+  const botName = data.preferred_username;
+
+  if (!botName) {
+    sendLog(formatLog('preferred_username não retornado pelo /userinfo.', 'error'), 'error');
+    return null;
+  }
+
+  saveBotName(botName);
+  return botName;
 }
 
 export async function getBroadcasterId() {

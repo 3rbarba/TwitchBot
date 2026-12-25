@@ -70,6 +70,29 @@ export function readTokenFromFile(type) {
   }
   return null;
 }
+export function saveBotName(botName) {
+  try {
+    let content = '';
+    if (fs.existsSync(configFilePath)) {
+      content = fs.readFileSync(configFilePath, 'utf-8');
+    }
+    const lines = content.split('\n');
+    let updated = false;
+    const newLines = lines.map(line => {
+      if (line.startsWith('BOT_NAME=')) {
+        updated = true;
+        return `BOT_NAME='${botName}'`;
+      }
+      return line;
+    });
+    if (!updated) {
+      newLines.push(`BOT_NAME='${botName}'`);
+    }
+    fs.writeFileSync(configFilePath, newLines.join('\n'), 'utf-8');
+  } catch (erro) {
+    console.error("Erro ao salvar o nome do bot:", erro.message);
+  }
+}
 export function readBotConfig(type) {
   if (!fs.existsSync(configFilePath)) {
     return null;

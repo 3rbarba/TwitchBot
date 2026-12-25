@@ -11,6 +11,7 @@ import { configureTwitchModules } from "./twitch/module-settings.js";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {saveNameLogin} from "./utils.js";
 
 const require = createRequire(import.meta.url);
 const { createModuleStore } = require("../screen/core/module-store.cjs");
@@ -113,6 +114,7 @@ export async function getAuth(networks = moduleStore.read().networks) {
 
     if (responseTW.status === 200) {
         console.log('Token da Twitch validado com sucesso.');
+        await saveNameLogin();
         await startWS();
         authenticatedNetworks.twitch = true;
     }

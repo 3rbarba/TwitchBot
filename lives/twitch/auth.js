@@ -1,6 +1,6 @@
 import { getAuth } from '../app.js';
 import { saveTokenToFile, readTokenFromFile, saveTimeStamp } from '../files.js';
-import { delay } from '../utils.js';
+import {delay, saveNameLogin} from '../utils.js';
 import { REDIRECT_URI } from './routes.js';
 
 export async function OauthToken(req, res) {
@@ -51,6 +51,7 @@ export async function OauthToken(req, res) {
     saveTokenToFile(data);
     saveTimeStamp(data.expires_in, 'twitch');
     getAuth();
+    await saveNameLogin();
     
     return res.send(`
       <!DOCTYPE html>
