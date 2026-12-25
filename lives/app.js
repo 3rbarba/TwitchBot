@@ -15,6 +15,7 @@ import {saveNameLogin} from "./utils.js";
 
 const require = createRequire(import.meta.url);
 const { createModuleStore } = require("../screen/core/module-store.cjs");
+const { getUnreadyNetworks } = require("../screen/core/bot-readiness.cjs");
 const USER_DATA_DIR = process.env.CHICKBOT_USER_DATA_DIR;
 const MODULES_FILE = process.env.CHICKBOT_MODULES_FILE
   || (USER_DATA_DIR
@@ -38,6 +39,7 @@ async function startBotSequence() {
     configureTwitchModules(twitchModules);
     setKickEnabled(networks.kick);
     console.log(`Arquivo ativo de shoutouts: ${SHOUTOUT_FILE}`);
+    await saveNameLogin();
     await initRoute();
     ArrayStreamers();
     if (process.send) {
@@ -56,6 +58,17 @@ async function startBotSequence() {
         twitchEnabled: authenticatedNetworks.twitch,
         kickEnabled: authenticatedNetworks.kick
       });
+    }
+    const unreadyNetworks = getUnreadyNetworks(networks, authenticatedNetworks);
+    if (unreadyNetworks.length > 0) {
+      const networkNames = { twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' };
+      const message = `Não foi possível autenticar os módulos ativos: ${unreadyNetworks.map((network) => networkNames[network] || network).join(', ')}. Verifique as configurações e os tokens.`;
+      console.error(message);
+      if (process.send) {
+        process.send({ type: 'bot:modules-error', message });
+      }
+    } else if (process.send) {
+      process.send({ type: 'bot:online' });
     }
   } catch (error) {
     console.error('Falha crítica na sequência de inicialização do bot:', error);

@@ -228,22 +228,24 @@ async function subscribeEvent(type, version, condition) {
         sendLog(formatLog(`Erro 401 ao registrar ${type}: ${JSON.stringify(data || response.statusText)}`, 'WebSocketError'), 'error');
         return false;
     }
-    if (response.status !== 202 && response.status !== 403) {
+    if (response.status !== 202 || !data?.data?.[0]?.id) {
         sendLog(formatLog(`Falha ao registrar ${type}: ${response.status} ${JSON.stringify(data || response.statusText)}`, 'WebSocketError'), 'error');
         return false;
     }
 
-    sendLog(formatLog(`${type} [${data?.data?.[0]?.id ? `${data.data[0].id} Conectado` : 'Sem conexão'}]`, 'success'), 'success');
-    //console.log(`${type} [${data?.data?.[0]?.id ? `${data.data[0].id} Conectado` : 'Sem conexão'}]`);
+    sendLog(formatLog(`${type} [${data.data[0].id} Conectado]`, 'success'), 'success');
     return true;
 }
 
 async function registerAllListeners() {
     try {
-        await subscribeEvent('channel.chat.message', '1', {
+        const chatMessageRegistered = await subscribeEvent('channel.chat.message', '1', {
             broadcaster_user_id: CHAT_CHANNEL_USER_ID,
             user_id: BOT_USER_ID
         });
+        if (chatMessageRegistered && process.send) {
+            process.send({ type: 'bot:online' });
+        }
         await subscribeEvent('channel.raid', '1', {
             to_broadcaster_user_id: CHAT_CHANNEL_USER_ID
         });

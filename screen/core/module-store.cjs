@@ -126,7 +126,13 @@ function createModuleStore(filePath) {
     return settings
   }
 
-  return { filePath, read, setNetwork, setTwitchModule }
+  function reset() {
+    const defaults = normalizeSettings(DEFAULT_SETTINGS)
+    write(defaults)
+    return defaults
+  }
+
+  return { filePath, read, reset, setNetwork, setTwitchModule }
 }
 
 module.exports = { createModuleStore }

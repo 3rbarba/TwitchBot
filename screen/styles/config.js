@@ -54,6 +54,17 @@
     }
   }
 
+  async function atualizarNomeBot() {
+    try {
+      const config = await window.api.carregarConfig();
+      document.getElementById('botName').value = config.BOT_NAME || config.botName || '';
+    } catch (erro) {
+      console.error('Erro ao atualizar o nome do bot:', erro);
+    }
+  }
+
+  window.api.onConfigUpdated(atualizarNomeBot);
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const salvarButton = form.querySelector('[type="submit"]');
@@ -82,6 +93,31 @@
       mostrarFeedbackConfiguracoes('❌ Erro ao salvar configurações.', 'erro');
     } finally {
       salvarButton.disabled = false;
+    }
+  });
+
+  const resetButton = document.getElementById('redefinirConfiguracoesBtn');
+  resetButton.addEventListener('click', async () => {
+    const confirmado = window.confirm(
+      'Isso limpará bot.config, os arquivos de tokens/código e redefinirá os módulos. O bot será parado se estiver ativo. O arquivo .env não será alterado. Continuar?'
+    );
+    if (!confirmado) return;
+
+    resetButton.disabled = true;
+    const textoOriginal = resetButton.textContent;
+    resetButton.textContent = 'Redefinindo...';
+    try {
+      await window.api.redefinirConfiguracoes();
+      await carregarConfigs();
+      window.dispatchEvent(new Event('configuracoes:redefinidas'));
+      mostrarFeedbackConfiguracoes('✅ Configurações redefinidas com sucesso!', 'sucesso');
+      window.location.reload();
+    } catch (erro) {
+      console.error('Erro ao redefinir configurações:', erro);
+      mostrarFeedbackConfiguracoes('❌ Erro ao redefinir configurações.', 'erro');
+    } finally {
+      resetButton.disabled = false;
+      resetButton.textContent = textoOriginal;
     }
   });
 

@@ -7,7 +7,9 @@ const { updateElectronApp } = require('update-electron-app')
 const { sendLogToRenderer, initLogFile, writeLog, openLogsFolder, getLogsList, readLogFile, sendChatMessage, setMainWindow } = require('./core/utils.cjs')
 const { createModuleStore } = require('./core/module-store.cjs')
 const { createDiscordMessageStore } = require('./core/discord-message-store.cjs')
+const { resetSettingsFiles } = require('./core/settings-reset.cjs')
 const { migrateLegacyUserData } = require('./core/user-data.cjs')
+const {saveBotName} = require("../lives/files.js");
 
 function handleSquirrelEvent () {
   if (process.platform !== 'win32' || process.argv.length <= 1) {
@@ -41,7 +43,7 @@ if (handleSquirrelEvent()) {
 }
 
 let mainWindow = null
-let botStatus = { ativo: false }
+let botStatus = { ativo: false, estado: 'offline' }
 let botProcess = null
 let botPanelReady = false
 let botKickPanelReady = false
@@ -88,6 +90,7 @@ function notifyBotStatus() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('bot:status', {
       ativo: botStatus.ativo,
+      estado: botStatus.estado,
       painelPronto: botPanelReady,
       kickPanelPronto: botKickPanelReady,
       erro: botStartupError
@@ -114,10 +117,11 @@ function startBot() {
       CHICKBOT_USER_DATA_DIR: app.getPath('userData'),
       CHICKBOT_MODULES_FILE: moduleStore.filePath,
       CHICKBOT_MESSAGES_FILE: discordMessageStore.filePath,
-      ELECTRON_RUN_AS_NODE: '1' // Força o Electron a rodar como se fosse o Node puro
+      ELECTRON_RUN_AS_NODE: '1'
     }
   })
   botProcess = childProcess
+  botStatus.estado = 'iniciando'
   botPanelReady = false
   botKickPanelReady = false
   botStartupError = null
@@ -140,7 +144,7 @@ function startBot() {
       botProcess = null
       botPanelReady = false
       botKickPanelReady = false
-      botStartupError = null
+      botStatus.estado = botStartupError ? 'erro' : 'offline'
     }
     const closeMessage = `Processo do bot encerrado com código: ${code}`
     console.log(closeMessage)
@@ -158,21 +162,34 @@ function startBot() {
       botPanelReady = false
       botKickPanelReady = false
       botStartupError = errorMessage
+      botStatus.estado = 'erro'
     }
     notifyBotStatus()
   })
   // Listener para mensagens do bot (chat, eventos, etc)
 childProcess.on('message', (msg) => {
-  if (msg.type === 'bot:ready' && botProcess === childProcess) {
+  if (msg.type === 'config:atualizada' && botProcess === childProcess) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('config:atualizada')
+    }
+  } else if (msg.type === 'bot:ready' && botProcess === childProcess) {
     botPanelReady = true
-    botStartupError = null
     notifyBotStatus()
   } else if (msg.type === 'bot:kick-ready' && botProcess === childProcess) {
     botKickPanelReady = true
     notifyBotStatus()
+  } else if (msg.type === 'bot:online' && botProcess === childProcess) {
+    botStatus.estado = 'online'
+    botStartupError = null
+    notifyBotStatus()
+  } else if (msg.type === 'bot:modules-error' && botProcess === childProcess) {
+    botStatus.estado = 'erro'
+    botStartupError = msg.message || 'Falha ao iniciar os módulos ativos.'
+    notifyBotStatus()
   } else if (msg.type === 'bot:error' && botProcess === childProcess) {
     botPanelReady = false
     botKickPanelReady = false
+    botStatus.estado = 'erro'
     botStartupError = msg.message || 'Falha ao iniciar o painel local.'
     notifyBotStatus()
   } else if (msg.type === 'chat:message') {
@@ -194,6 +211,8 @@ function stopBot() {
     console.log('Bot não está em execução')
     sendLogToRenderer(mainWindow, 'Bot não está em execução', 'warning')
     writeLog('Bot não está em execução', 'warning')
+    botStatus.estado = 'offline'
+    botStartupError = null
     notifyBotStatus()
     return
   }
@@ -202,6 +221,7 @@ function stopBot() {
   writeLog('Parando bot...', 'info')
   botProcess.kill()
   botProcess = null
+  botStatus.estado = 'offline'
   botPanelReady = false
   botKickPanelReady = false
   botStartupError = null
@@ -305,6 +325,17 @@ NGROK_AUTHTOKEN='${ngrokAuthtoken}'`;
   }
 });
 
+ipcMain.handle('config:redefinir', () => {
+  try {
+    if (botProcess) stopBot()
+    resetSettingsFiles(app.getPath('userData'), moduleStore)
+    return { sucesso: true }
+  } catch (erro) {
+    console.error('Erro ao redefinir configurações:', erro)
+    throw erro
+  }
+})
+
 ipcMain.handle('modules:read', () => moduleStore.read())
 ipcMain.handle('modules:set-network', (event, network, enabled) => moduleStore.setNetwork(network, enabled))
 ipcMain.handle('modules:set-twitch', (event, moduleName, enabled) => moduleStore.setTwitchModule(moduleName, enabled))
@@ -376,6 +407,7 @@ ipcMain.handle('bot:parar', async () => {
 })
 ipcMain.handle('bot:status', () => ({
   ativo: Boolean(botProcess),
+  estado: botStatus.estado,
   painelPronto: botPanelReady,
   kickPanelPronto: botKickPanelReady,
   erro: botStartupError

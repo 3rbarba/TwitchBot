@@ -1,4 +1,5 @@
 let botEmExecucao = false;
+let estadoBot = 'offline';
 let painelLocalPronto = false;
 let logsAtivos = true;
 let kickPainelPronto = false;
@@ -152,7 +153,7 @@ function atualizarStatusBot(status) {
   const twitchReadinessChanged = twitchReady !== painelLocalPronto;
   const kickReadinessChanged = kickReady !== kickPainelPronto;
 
-  if (status.erro && paginaTwitchPendente) {
+  if (status.erro && paginaTwitchPendente && !status.painelPronto) {
     paginaTwitchPendente = null;
     mostraFeedback('Não foi possível iniciar o servidor da Twitch.', 'erro', document.getElementById('feedbackTwitch'));
   }
@@ -163,6 +164,7 @@ function atualizarStatusBot(status) {
   }
 
   botEmExecucao = Boolean(status.ativo);
+  estadoBot = status.estado || (status.ativo ? 'iniciando' : 'offline');
   painelLocalPronto = twitchReady;
   kickPainelPronto = kickReady;
   atualizaStatusBadge();
@@ -233,6 +235,7 @@ async function carregarResumoConfiguracao() {
 
 carregarResumoConfiguracao();
 window.addEventListener('configuracoes:salvas', carregarResumoConfiguracao);
+window.api.onConfigUpdated(carregarResumoConfiguracao);
 
 const networkToggles = document.querySelectorAll('[data-network-toggle]');
 const twitchModuleToggles = document.querySelectorAll('[data-twitch-module-toggle]');
@@ -310,6 +313,10 @@ twitchModuleToggles.forEach((toggle) => {
 });
 
 carregarModulosRede();
+window.addEventListener('configuracoes:redefinidas', () => {
+  carregarResumoConfiguracao()
+  carregarModulosRede()
+})
 
 async function carregarMensagensDiscord() {
   const button = document.getElementById('saveDiscordMessagesBtn');
@@ -427,6 +434,8 @@ function feedbackDaSecaoAtiva() {
 async function iniciarBot() {
   if (inicioBotEmAndamento) return;
   inicioBotEmAndamento = true;
+  estadoBot = 'iniciando';
+  atualizaStatusBadge();
 
   const botoesIniciar = [
     document.getElementById('iniciarBtn')
@@ -438,18 +447,24 @@ async function iniciarBot() {
     atualizarStatusBot(status);
     if (status.ativo) {
       const aguardandoTwitch = paginaTwitchPendente && !status.painelPronto;
-      mostraFeedback(
-        aguardandoTwitch ? 'Bot iniciado. Aguardando o servidor da Twitch...' : '✅ Bot iniciado com sucesso!',
-        'sucesso',
-        feedbackDaSecaoAtiva()
-      );
-      adicionaLog(aguardandoTwitch ? 'Aguardando servidor local da Twitch' : 'Bot iniciado com sucesso', 'success');
+      const mensagem = status.estado === 'erro'
+        ? status.erro || 'Não foi possível autenticar os módulos ativos.'
+        : status.estado === 'online'
+          ? '✅ Bot iniciado com sucesso!'
+          : aguardandoTwitch
+            ? 'Bot iniciando. Aguardando o servidor da Twitch...'
+            : 'Bot iniciando. Validando os módulos ativos...';
+      const tipo = status.estado === 'erro' ? 'erro' : 'sucesso';
+      mostraFeedback(mensagem, tipo, feedbackDaSecaoAtiva());
+      adicionaLog(mensagem, status.estado === 'erro' ? 'error' : 'success');
     } else {
       mostraFeedback('❌ O processo do bot não permaneceu ativo.', 'erro', feedbackDaSecaoAtiva());
       adicionaLog('O processo do bot não permaneceu ativo', 'error');
     }
   } catch (erro) {
     paginaTwitchPendente = null;
+    estadoBot = 'erro';
+    atualizaStatusBadge();
     console.error('Erro ao iniciar bot:', erro);
     mostraFeedback('❌ Erro ao iniciar bot', 'erro', feedbackDaSecaoAtiva());
     adicionaLog('Erro ao iniciar bot: ' + erro, 'error');
@@ -534,13 +549,16 @@ function adicionaLog(mensagem, tipo = 'info') {
 // Atualiza o status badge
 function atualizaStatusBadge() {
   const badge = document.getElementById('statusBadge');
-  if (botEmExecucao) {
-    badge.textContent = 'Online';
-    badge.classList.add('ativo');
-  } else {
-    badge.textContent = 'Desligado';
-    badge.classList.remove('ativo');
-  }
+  const labels = {
+    offline: 'Desligado',
+    iniciando: 'Iniciando',
+    online: 'Online',
+    erro: 'Erro'
+  };
+  badge.textContent = labels[estadoBot] || (botEmExecucao ? 'Iniciando' : 'Desligado');
+  badge.classList.toggle('ativo', estadoBot === 'online');
+  badge.classList.toggle('iniciando', estadoBot === 'iniciando');
+  badge.classList.toggle('erro', estadoBot === 'erro');
 }
 
 // Função para mostrar feedback

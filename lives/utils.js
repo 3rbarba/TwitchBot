@@ -112,6 +112,9 @@ export async function saveNameLogin() {
   }
 
   saveBotName(botName);
+  if (process.send) {
+    process.send({ type: 'config:atualizada' });
+  }
   return botName;
 }
 
@@ -179,9 +182,6 @@ export function sendChatMessage(username, message, source = 'twitch', color = nu
   }
 }
 
-/**
- * Envia um log para o dashboard
- */
 export function sendLog(message, level = 'info') {
   if (process.send) {
     process.send({
@@ -192,9 +192,6 @@ export function sendLog(message, level = 'info') {
   }
 }
 
-/**
- * Formata mensagem com timestamp
- */
 export function formatLog(message, type = 'info') {
   const timestamp = new Date().toLocaleTimeString('pt-BR', {
     hour: '2-digit',
@@ -213,16 +210,10 @@ export function formatLog(message, type = 'info') {
   return `[${timestamp}] ${typeSymbol} ${message}`
 }
 
-/**
- * Limpa caracteres especiais de um username
- */
 export function sanitizeUsername(username) {
   return username.replace(/[^a-zA-Z0-9_]/g, '')
 }
 
-/**
- * Limpa uma mensagem para exibição segura
- */
 export function sanitizeMessage(message) {
   return message
     .replace(/</g, '&lt;')

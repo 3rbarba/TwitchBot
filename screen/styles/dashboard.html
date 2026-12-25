@@ -97,6 +97,18 @@
       color: var(--success);
     }
 
+    .status-badge.iniciando {
+      background: rgba(255, 191, 71, 0.12);
+      border-color: rgba(255, 191, 71, 0.35);
+      color: #ffbf47;
+    }
+
+    .status-badge.erro {
+      background: rgba(255, 90, 90, 0.12);
+      border-color: rgba(255, 90, 90, 0.3);
+      color: var(--danger);
+    }
+
     .status-badge::before {
       content: '';
       width: 8px;
@@ -1302,6 +1314,16 @@
       background: rgba(82, 224, 189, 0.1);
     }
 
+    .status-badge.iniciando {
+      border-color: rgba(255, 191, 71, 0.35);
+      background: rgba(255, 191, 71, 0.1);
+    }
+
+    .status-badge.erro {
+      border-color: rgba(255, 90, 90, 0.35);
+      background: rgba(255, 90, 90, 0.1);
+    }
+
     .container {
       background: rgba(9, 13, 19, 0.5);
     }
@@ -2106,6 +2128,7 @@
               <button type="button" class="btn-secondary" id="abrirLogsBtn">Abrir logs</button>
               <button type="button" class="btn-secondary" id="paginaWebBtn">Abrir painel web</button>
               <button type="button" class="btn-secondary" id="recarregarBtn">Recarregar Dashboard</button>
+              <button type="button" class="btn-danger" id="redefinirConfiguracoesBtn">Redefinir configurações</button>
             </div>
           </div>
 
